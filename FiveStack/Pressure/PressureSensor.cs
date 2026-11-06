@@ -66,15 +66,16 @@ namespace FiveStack.Pressure
 
         public PressureReading ReadPressure()
         {
+            double? validPressure =
+                health == PressureHealth.Online &&
+                double.IsFinite(pressure) &&
+                pressure >= 0
+                    ? pressure
+                    : null;
+
             return new PressureReading
             {
-
-                Value = health == PressureHealth.Online &&
-                double.IsFinite(pressure) &&
-                    pressure >= 0
-                   ? (double?)pressure
-                        : null,
-
+                Value = validPressure,
                 Health = health,
                 Alarm = GetAlarm()
             };

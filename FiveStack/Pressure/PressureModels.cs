@@ -18,7 +18,7 @@
 
     public class PressureReading
     {
-        public double Value { get; set; }
+        public double? Value { get; set; }
         public string Unit { get; set; } = "PSI";
         public PressureHealth Health { get; set; }
         public PressureAlarm Alarm { get; set; }
