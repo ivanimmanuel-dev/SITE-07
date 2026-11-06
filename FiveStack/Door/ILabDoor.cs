@@ -1,5 +1,4 @@
-
-namespace LabDoorProject
+namespace FiveStack.Door
 {
     public interface ILabDoor
     {
