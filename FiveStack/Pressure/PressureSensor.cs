@@ -68,11 +68,13 @@ namespace FiveStack.Pressure
         {
             return new PressureReading
             {
+
                 Value = health == PressureHealth.Online &&
-                        double.IsFinite(pressure) &&
-                        pressure >= 0
-                    ? pressure
-                    : null,
+                double.IsFinite(pressure) &&
+                    pressure >= 0
+                   ? (double?)pressure
+                        : null,
+
                 Health = health,
                 Alarm = GetAlarm()
             };
