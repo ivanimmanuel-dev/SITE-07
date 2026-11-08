@@ -17,11 +17,18 @@ public sealed class VentilationUnitTests
         // Everything the unit published, in order.
         public List<Message> Published { get; } = new();
 
-        public Rig()
+        // A ready rig has already polled one healthy sample, so the unit accepts commands.
+        // Pass false to test the unit before its first poll.
+        public Rig(bool ready = true)
         {
             Bus.Subscribe<CommandResult>(Record);
             Bus.Subscribe<TelemetryRecord>(Record);
             Unit = new VentilationUnit(Input, Bus);
+            if (ready)
+            {
+                Fan(FanOnline(100));
+                Published.Clear();
+            }
         }
 
         private void Record(Message message)
@@ -545,29 +552,58 @@ public sealed class VentilationUnitTests
         || (error.InnerException != null && ContainsMessage(error.InnerException, text));
 
     [TestMethod]
-    public void BeforeFirstPoll_AcceptedCommandPublishesResultButNoTelemetry()
+    public void BeforeFirstPoll_CommandsAreRejectedAndNothingChanges()
     {
-        var rig = new Rig();
+        var rig = new Rig(ready: false);
 
-        var result = rig.Send("SetSpeed", 45);
+        var speed = rig.Send("SetSpeed", 45);
+        var mode = rig.Send("SetMode", "Manual");
 
-        Assert.IsTrue(result.Accepted);
-        Assert.HasCount(1, rig.Published);
+        Assert.IsFalse(speed.Accepted);
+        Assert.IsFalse(mode.Accepted);
+        StringAssert.Contains(speed.Reason, "not reported a valid fan reading");
+        Assert.AreEqual("Manual 30%", rig.Unit.ControlState);
         Assert.IsEmpty(rig.Telemetry);
     }
 
     [TestMethod]
-    public void BeforeFirstPoll_AirQualityChangePublishesNoTelemetry()
+    public void BeforeFirstPoll_AirQualityIsRemembered()
     {
-        var rig = new Rig();
+        var rig = new Rig(ready: false);
         rig.Air(1500);
-        rig.Send("SetMode", "Automatic");
+        Assert.IsFalse(rig.Send("SetMode", "Automatic").Accepted);
+
+        rig.Fan(FanOnline(90));
+
+        Assert.IsTrue(rig.Send("SetMode", "Automatic").Accepted);
+        Assert.AreEqual("Automatic 80%", rig.Unit.ControlState);
+    }
+
+    [TestMethod]
+    public void FirstSampleOffline_CommandsRejectedAsOffline()
+    {
+        var rig = new Rig(ready: false);
+
+        rig.Fan(FanDown(OperatingStatus.Offline));
+
+        var result = rig.Send("SetSpeed", 45);
+        Assert.IsFalse(result.Accepted);
+        StringAssert.Contains(result.Reason, "Offline");
+    }
+
+    [TestMethod]
+    public void FirstValidSample_ThenAcceptedCommandAlwaysPublishesTelemetry()
+    {
+        var rig = new Rig(ready: false);
+        rig.Fan(FanOnline(75, second: 2));
         rig.Published.Clear();
 
-        rig.Air(500);
+        var result = rig.Send("SetSpeed", 45);
 
-        Assert.AreEqual("Automatic 30%", rig.Unit.ControlState);
-        Assert.IsEmpty(rig.Published);
+        Assert.IsTrue(result.Accepted);
+        Assert.HasCount(1, rig.Telemetry.ToList());
+        Assert.AreEqual(75, rig.Telemetry.Single().Value);
+        Assert.AreEqual("Manual 45%", rig.Telemetry.Single().ControlState);
     }
 
     [TestMethod]
@@ -724,7 +760,7 @@ public sealed class VentilationUnitTests
     [TestMethod]
     public void Poll_ReadsOnlyItsOwnDevice()
     {
-        var rig = new Rig();
+        var rig = new Rig(ready: false);
 
         rig.Fan(FanOnline(90));
 

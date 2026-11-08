@@ -20,7 +20,7 @@ public sealed class VentilationUnit : IControllableDevice
     private IVentilationStrategy _strategy = new ManualVentilationStrategy();
     private int _speed = InitialSpeed;
     private double? _airQuality;          // latest valid air-quality reading, null when none
-    private bool _available = true;       // false while fan-health input is Offline or Fault
+    private bool _available;              // true only while the latest fan-health sample is valid and Online
     private LocalAlarmState _alarm = LocalAlarmState.Unknown;
     private double? _lastValidValue;
     private DateTime? _lastValidTimestampUtc;
@@ -144,6 +144,12 @@ public sealed class VentilationUnit : IControllableDevice
         if (command.Action != "SetSpeed" && command.Action != "SetMode")
         {
             return Reject(command, $"{command.Action} is not supported by {Id}.");
+        }
+        // Until the first valid fan sample there is no real state to report, so an accepted
+        // command could not publish honest telemetry (REQ-FUN-018). Reject it instead.
+        if (!_hasSample)
+        {
+            return Reject(command, $"{Id} has not reported a valid fan reading yet, so it cannot be controlled.");
         }
         if (!_available)
         {
