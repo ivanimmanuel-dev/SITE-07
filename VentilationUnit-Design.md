@@ -57,7 +57,7 @@ Setting the same mode or speed again is accepted. After an accepted command the 
 
 ## Automatic mode
 
-VentilationUnit subscribes to TelemetryRecord and keeps the latest one from AirQualitySensor. A reading is valid when OperatingStatus is Online and Value is not null.
+VentilationUnit subscribes to TelemetryRecord and keeps the latest one from AirQualitySensor. A reading is valid only when OperatingStatus is Online, the unit is ppm, and Value is not null, finite and 0 or above. NaN, infinity, a negative value or any other unit makes it invalid, even if the status says Online.
 
 - Entering Automatic needs a valid reading, then the speed is chosen at once.
 - A new valid reading re-evaluates the speed on the same message. If the speed changes, it publishes telemetry.
@@ -84,6 +84,10 @@ Each cycle it publishes one TelemetryRecord with Source and DeviceId set to Vent
 | Send a command for another device | Ignored, no result published |
 | Select Automatic with 1000, then 1001 ppm | Speed 30, then 80 |
 | Select Automatic with no valid air-quality reading | Rejected; mode and speed unchanged |
+| Select Automatic with an Online reading that is NaN, infinity, negative or not in ppm | Each rejected; mode and speed unchanged |
+| An invalid reading (NaN, infinity, negative or wrong unit) arrives while Automatic is at 80 | Speed stays 80 with Input unavailable |
+| A valid reading follows that invalid one | Input unavailable clears and the speed follows the reading |
+| Reading of exactly 0 ppm | Valid; speed 30 |
 | Set speed while in Automatic | Rejected; speed unchanged |
 | Switch Automatic at 80 to Manual, set 45 | Manual shown, speed 45 |
 | Switch to Manual without setting a speed | Speed keeps its current value |
