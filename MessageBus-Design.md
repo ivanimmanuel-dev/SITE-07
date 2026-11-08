@@ -70,6 +70,7 @@ The SRS does not say how a failing handler should be handled, so that rule needs
 | Subscribe the same handler twice | Called twice per publication; disposing one handle leaves the other |
 | Unsubscribe from inside a handler | Publication completes; handler gets nothing later |
 | Subscribe from inside a handler | New handler gets nothing from the current publication, and receives the next one |
+| A handler publishes a different message during delivery | Both publications reach their subscribers once, in order |
 | One handler throws | Others still called; AggregateException is thrown |
 | Pass the same bus to two modules | A message from one reaches the other |
 | Publish and subscribe from several threads | No lost or doubled deliveries |
