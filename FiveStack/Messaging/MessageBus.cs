@@ -2,10 +2,10 @@ namespace FiveStack.Messaging;
 
 public sealed class MessageBus : IMessageBus, IDisposable
 {
-    // How many publications the current thread is delivering. Lets a handler that
-    // publishes again, or disposes the bus, avoid waiting on itself.
-    [ThreadStatic]
-    private static int _deliveryDepth;
+    // How many publications the current thread is delivering on this bus. Lets a handler
+    // that publishes again, or disposes the bus, avoid waiting on itself. It belongs to
+    // each bus, so delivering on one bus never affects another.
+    private readonly ThreadLocal<int> _deliveryDepth = new();
 
     private readonly object _lock = new();
     private readonly Dictionary<Type, List<Subscription>> _subscriptions = new();
@@ -39,7 +39,7 @@ public sealed class MessageBus : IMessageBus, IDisposable
         lock (_lock)
         {
             // A delivery already in progress may finish publishing while the bus closes.
-            ObjectDisposedException.ThrowIf(_closing && _deliveryDepth == 0, this);
+            ObjectDisposedException.ThrowIf(_closing && _deliveryDepth.Value == 0, this);
             if (!_subscriptions.TryGetValue(message.GetType(), out var list))
             {
                 return;
@@ -48,40 +48,50 @@ public sealed class MessageBus : IMessageBus, IDisposable
             _inFlight++;
         }
 
-        _deliveryDepth++;
+        _deliveryDepth.Value++;
         try
         {
             Deliver(snapshot, message);
         }
         finally
         {
-            _deliveryDepth--;
+            _deliveryDepth.Value--;
             lock (_lock)
             {
                 _inFlight--;
                 if (_inFlight == 0)
                 {
+                    // The last delivery to finish removes the subscriptions of a closing bus.
+                    if (_closing)
+                    {
+                        _subscriptions.Clear();
+                    }
                     Monitor.PulseAll(_lock);
                 }
             }
         }
     }
 
-    // Stops new publications, waits for deliveries in progress to finish, then removes every subscription.
+    // Stops new publications and waits for deliveries in progress to finish. Subscriptions
+    // are removed once nothing is delivering, so a delivery in progress still reaches them.
     public void Dispose()
     {
         lock (_lock)
         {
             _closing = true;
-            // A handler disposing the bus cannot wait for its own delivery.
-            if (_deliveryDepth == 0)
+            // A handler disposing the bus cannot wait for its own delivery. The delivery
+            // that finishes last removes the subscriptions instead.
+            if (_deliveryDepth.Value == 0)
             {
                 while (_inFlight > 0)
                 {
                     Monitor.Wait(_lock);
                 }
             }
-            _subscriptions.Clear();
+            if (_inFlight == 0)
+            {
+                _subscriptions.Clear();
+            }
         }
     }
 

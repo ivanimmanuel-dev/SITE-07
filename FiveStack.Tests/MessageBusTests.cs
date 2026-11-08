@@ -446,6 +446,36 @@ public sealed class MessageBusTests
         Assert.Throws<ObjectDisposedException>(() => bus.Publish(Telemetry()));
     }
 
+    [TestMethod]
+    public void Dispose_FromInsideHandler_LaterHandlersCanStillPublishToSubscribers()
+    {
+        var bus = new MessageBus();
+        var command = Command();
+        var results = new List<CommandResult>();
+        bus.Subscribe<CommandResult>(results.Add);
+        bus.Subscribe<TelemetryRecord>(_ => bus.Dispose());
+        bus.Subscribe<TelemetryRecord>(_ => bus.Publish(Result(command)));
+
+        bus.Publish(Telemetry());
+
+        Assert.HasCount(1, results);
+        Assert.AreEqual(command.CommandId, results[0].CommandId);
+        Assert.Throws<ObjectDisposedException>(() => bus.Publish(Telemetry()));
+    }
+
+    [TestMethod]
+    public void DeliveringOnOneBus_DoesNotLetPublishToAnotherDisposedBusThrough()
+    {
+        var active = new MessageBus();
+        var disposed = new MessageBus();
+        disposed.Dispose();
+        active.Subscribe<TelemetryRecord>(_ => disposed.Publish(Telemetry()));
+
+        var error = Assert.Throws<AggregateException>(() => active.Publish(Telemetry()));
+
+        Assert.IsInstanceOfType<ObjectDisposedException>(error.InnerExceptions[0]);
+    }
+
     private sealed class FakeModule
     {
         private readonly IMessageBus _bus;
