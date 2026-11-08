@@ -79,9 +79,11 @@ public sealed class VentilationUnitTests
     private static InputSample FanDown(OperatingStatus status, int second = 0) =>
         new("VentilationUnit", null, "%", status, Start.AddSeconds(second), "no data");
 
+    // A unit that has polled one healthy sample, so it has real data to report.
     private static Rig AutomaticAt(double ppm)
     {
         var rig = new Rig();
+        rig.Fan(FanOnline(100));
         rig.Air(ppm);
         Assert.IsTrue(rig.Send("SetMode", "Automatic").Accepted);
         return rig;
@@ -389,6 +391,8 @@ public sealed class VentilationUnitTests
     public void AcceptedCommand_PublishesResultThenTelemetry()
     {
         var rig = new Rig();
+        rig.Fan(FanOnline(75));
+        rig.Published.Clear();
 
         rig.Send("SetSpeed", 45);
 
@@ -396,6 +400,79 @@ public sealed class VentilationUnitTests
         Assert.IsInstanceOfType<CommandResult>(rig.Published[0]);
         var telemetry = (TelemetryRecord)rig.Published[1];
         Assert.AreEqual("Manual 45%", telemetry.ControlState);
+    }
+
+    [TestMethod]
+    public void TelemetryAfterCommand_RepeatsLastSampleWithItsOwnTimestamp()
+    {
+        var rig = new Rig();
+        rig.Fan(FanOnline(75, second: 4));
+
+        rig.Send("SetSpeed", 45);
+
+        var telemetry = rig.Telemetry.Last();
+        Assert.AreEqual(75, telemetry.Value);
+        Assert.AreEqual(Start.AddSeconds(4), telemetry.TimestampUtc);
+        Assert.AreEqual(OperatingStatus.Online, telemetry.OperatingStatus);
+        Assert.AreEqual(LocalAlarmState.Normal, telemetry.LocalAlarmState);
+        Assert.AreEqual("Manual 45%", telemetry.ControlState);
+    }
+
+    [TestMethod]
+    public void TelemetryAfterAirQualityChange_RepeatsLastSampleWithItsOwnTimestamp()
+    {
+        var rig = AutomaticAt(500);
+        rig.Fan(FanOnline(18, second: 7));
+
+        rig.Air(1500);
+
+        var telemetry = rig.Telemetry.Last();
+        Assert.AreEqual("Automatic 80%", telemetry.ControlState);
+        Assert.AreEqual(18, telemetry.Value);
+        Assert.AreEqual(Start.AddSeconds(7), telemetry.TimestampUtc);
+        Assert.AreEqual(LocalAlarmState.Alarm, telemetry.LocalAlarmState);
+    }
+
+    [TestMethod]
+    public void AirQualityChangeWhileFanOffline_ReportsOfflineWithNoValue()
+    {
+        var rig = AutomaticAt(1500);
+        rig.Fan(FanDown(OperatingStatus.Offline, second: 9));
+
+        rig.Air(null, OperatingStatus.Fault);
+
+        var telemetry = rig.Telemetry.Last();
+        Assert.AreEqual(OperatingStatus.Offline, telemetry.OperatingStatus);
+        Assert.IsNull(telemetry.Value);
+        Assert.AreEqual(LocalAlarmState.Unknown, telemetry.LocalAlarmState);
+        Assert.AreEqual(Start.AddSeconds(9), telemetry.TimestampUtc);
+        Assert.AreEqual("Automatic 80%, Input unavailable", telemetry.ControlState);
+    }
+
+    [TestMethod]
+    public void BeforeFirstPoll_AcceptedCommandPublishesResultButNoTelemetry()
+    {
+        var rig = new Rig();
+
+        var result = rig.Send("SetSpeed", 45);
+
+        Assert.IsTrue(result.Accepted);
+        Assert.HasCount(1, rig.Published);
+        Assert.IsEmpty(rig.Telemetry);
+    }
+
+    [TestMethod]
+    public void BeforeFirstPoll_AirQualityChangePublishesNoTelemetry()
+    {
+        var rig = new Rig();
+        rig.Air(1500);
+        rig.Send("SetMode", "Automatic");
+        rig.Published.Clear();
+
+        rig.Air(500);
+
+        Assert.AreEqual("Automatic 30%", rig.Unit.ControlState);
+        Assert.IsEmpty(rig.Published);
     }
 
     [TestMethod]

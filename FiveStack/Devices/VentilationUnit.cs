@@ -25,6 +25,13 @@ public sealed class VentilationUnit : IControllableDevice
     private double? _lastValidValue;
     private DateTime? _lastValidTimestampUtc;
 
+    // The latest sample as it was polled. Telemetry sent after a command or an air-quality
+    // change repeats it, so the reading, status and time always describe a real sample.
+    private bool _hasSample;
+    private double? _sampleValue;
+    private OperatingStatus _sampleStatus = OperatingStatus.Online;
+    private DateTime _sampleTimestampUtc;
+
     public VentilationUnit(IInputSource input, IMessageBus bus)
     {
         ArgumentNullException.ThrowIfNull(input);
@@ -70,7 +77,11 @@ public sealed class VentilationUnit : IControllableDevice
             {
                 _alarm = LocalAlarmState.Unknown;
             }
-            telemetry = BuildTelemetry(valid ? sample.Value : null, status, sample.TimestampUtc);
+            _hasSample = true;
+            _sampleValue = valid ? sample.Value : null;
+            _sampleStatus = status;
+            _sampleTimestampUtc = sample.TimestampUtc;
+            telemetry = BuildTelemetry(_sampleValue, _sampleStatus, _sampleTimestampUtc);
         }
 
         _bus.Publish(telemetry);
@@ -97,7 +108,7 @@ public sealed class VentilationUnit : IControllableDevice
             result = Handle(command);
             if (result.Accepted)
             {
-                telemetry = BuildTelemetry(_lastValidValue, CurrentStatus(), DateTime.UtcNow);
+                telemetry = BuildLatestTelemetry();
             }
         }
 
@@ -187,7 +198,7 @@ public sealed class VentilationUnit : IControllableDevice
             // Publish when the speed or the Input unavailable flag changed.
             if (BuildControlState() != before)
             {
-                telemetry = BuildTelemetry(_lastValidValue, CurrentStatus(), DateTime.UtcNow);
+                telemetry = BuildLatestTelemetry();
             }
         }
 
@@ -204,7 +215,10 @@ public sealed class VentilationUnit : IControllableDevice
         return _strategy.NeedsAirQuality && _airQuality is null ? state + ", Input unavailable" : state;
     }
 
-    private OperatingStatus CurrentStatus() => _available ? OperatingStatus.Online : OperatingStatus.Fault;
+    // Telemetry for a change that did not come from a poll. Null before the first poll,
+    // when there is no real sample to report yet.
+    private TelemetryRecord? BuildLatestTelemetry() =>
+        _hasSample ? BuildTelemetry(_sampleValue, _sampleStatus, _sampleTimestampUtc) : null;
 
     private TelemetryRecord BuildTelemetry(double? value, OperatingStatus status, DateTime timestampUtc) => new()
     {
