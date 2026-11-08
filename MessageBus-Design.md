@@ -52,7 +52,7 @@ public interface IMessageBus
 - Polling runs off the WPF UI thread, so Publish and Subscribe are safe to call from different threads. Handlers run on the publishing thread. SCADAController moves view updates to the UI thread.
 - A handler that throws does not stop the others. The remaining handlers still run, then Publish throws an AggregateException with the errors.
 - A null message or handler throws ArgumentNullException.
-- Dispose on the bus is for shutdown. It stops new publications, waits for deliveries already in progress to finish, then removes every subscription. A handler in an in-progress delivery can still publish, and one that disposes the bus does not wait for itself. Publish or Subscribe from outside a delivery after Dispose starts throws ObjectDisposedException.
+- Dispose on the bus is for shutdown. It stops new publications and waits for deliveries already in progress to finish. Subscriptions are removed once nothing is delivering, so a handler in an in-progress delivery can still publish to them. A handler that disposes the bus does not wait for itself; the delivery that finishes last removes the subscriptions. Delivery tracking belongs to each bus, so being inside one bus's handler never affects another bus. Publish or Subscribe from outside a delivery after Dispose starts throws ObjectDisposedException.
 
 The SRS does not say how a failing handler should be handled, so that rule needs team agreement.
 
@@ -78,7 +78,8 @@ The SRS does not say how a failing handler should be handled, so that rule needs
 | Dispose the bus, then publish or subscribe | ObjectDisposedException |
 | Dispose while a delivery is still running | Dispose waits until that delivery finishes |
 | A handler publishes during that delivery after Dispose starts | Its publication is still delivered; new outside publications are refused |
-| A handler disposes the bus | No deadlock |
+| A handler disposes the bus | No deadlock; later handlers in that delivery can still publish to subscribers |
+| A handler on one bus publishes to a different, disposed bus | ObjectDisposedException |
 
 The shared-instance check also needs the SCADAController startup integration.
 
