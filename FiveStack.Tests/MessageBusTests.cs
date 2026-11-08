@@ -375,6 +375,107 @@ public sealed class MessageBusTests
         handle.Dispose();
     }
 
+    [TestMethod]
+    public void Dispose_WaitsForDeliveryInProgress()
+    {
+        var bus = new MessageBus();
+        using var started = new ManualResetEventSlim();
+        using var release = new ManualResetEventSlim();
+        bus.Subscribe<AlarmEvent>(_ =>
+        {
+            started.Set();
+            release.Wait();
+        });
+        var publishing = Task.Run(() => bus.Publish(Alarm()));
+        Assert.IsTrue(started.Wait(5000));
+
+        var disposing = Task.Run(bus.Dispose);
+
+        Assert.IsFalse(disposing.Wait(200), "Dispose returned while a delivery was still running.");
+        release.Set();
+        Assert.IsTrue(Task.WhenAll(publishing, disposing).Wait(5000));
+    }
+
+    [TestMethod]
+    public void Dispose_InProgressDeliveryCanStillPublish_NewPublicationsRejected()
+    {
+        var bus = new MessageBus();
+        using var started = new ManualResetEventSlim();
+        using var release = new ManualResetEventSlim();
+        int telemetry = 0;
+        bus.Subscribe<TelemetryRecord>(_ => telemetry++);
+        bus.Subscribe<AlarmEvent>(_ =>
+        {
+            started.Set();
+            release.Wait();
+            bus.Publish(Telemetry());
+        });
+        var publishing = Task.Run(() => bus.Publish(Alarm()));
+        Assert.IsTrue(started.Wait(5000));
+        var disposing = Task.Run(bus.Dispose);
+
+        // Once the bus is closing, a publication from outside the delivery is refused.
+        bool closing = SpinWait.SpinUntil(() =>
+        {
+            try
+            {
+                bus.Publish(Command());
+                return false;
+            }
+            catch (ObjectDisposedException)
+            {
+                return true;
+            }
+        }, 5000);
+        Assert.IsTrue(closing);
+        release.Set();
+
+        Assert.IsTrue(Task.WhenAll(publishing, disposing).Wait(5000));
+        Assert.AreEqual(1, telemetry);
+    }
+
+    [TestMethod]
+    public void Dispose_FromInsideHandler_DoesNotDeadlock()
+    {
+        var bus = new MessageBus();
+        bus.Subscribe<TelemetryRecord>(_ => bus.Dispose());
+
+        var publishing = Task.Run(() => bus.Publish(Telemetry()));
+
+        Assert.IsTrue(publishing.Wait(5000));
+        Assert.Throws<ObjectDisposedException>(() => bus.Publish(Telemetry()));
+    }
+
+    [TestMethod]
+    public void Dispose_FromInsideHandler_LaterHandlersCanStillPublishToSubscribers()
+    {
+        var bus = new MessageBus();
+        var command = Command();
+        var results = new List<CommandResult>();
+        bus.Subscribe<CommandResult>(results.Add);
+        bus.Subscribe<TelemetryRecord>(_ => bus.Dispose());
+        bus.Subscribe<TelemetryRecord>(_ => bus.Publish(Result(command)));
+
+        bus.Publish(Telemetry());
+
+        Assert.HasCount(1, results);
+        Assert.AreEqual(command.CommandId, results[0].CommandId);
+        Assert.Throws<ObjectDisposedException>(() => bus.Publish(Telemetry()));
+    }
+
+    [TestMethod]
+    public void DeliveringOnOneBus_DoesNotLetPublishToAnotherDisposedBusThrough()
+    {
+        var active = new MessageBus();
+        var disposed = new MessageBus();
+        disposed.Dispose();
+        active.Subscribe<TelemetryRecord>(_ => disposed.Publish(Telemetry()));
+
+        var error = Assert.Throws<AggregateException>(() => active.Publish(Telemetry()));
+
+        Assert.IsInstanceOfType<ObjectDisposedException>(error.InnerExceptions[0]);
+    }
+
     private sealed class FakeModule
     {
         private readonly IMessageBus _bus;
