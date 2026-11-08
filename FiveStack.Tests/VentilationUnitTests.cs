@@ -450,6 +450,101 @@ public sealed class VentilationUnitTests
     }
 
     [TestMethod]
+    [DataRow(OperatingStatus.Offline)]
+    [DataRow(OperatingStatus.Fault)]
+    public void AirQualityChangeAfterValidFan70ThenUnavailableFan_KeepsStatusAndHasNoOldValue(OperatingStatus status)
+    {
+        var rig = new Rig();
+        rig.Fan(FanOnline(70, second: 1));
+        rig.Air(1500);
+        Assert.IsTrue(rig.Send("SetMode", "Automatic").Accepted);
+        rig.Fan(FanDown(status, second: 2));
+
+        rig.Air(500);
+
+        var telemetry = rig.Telemetry.Last();
+        Assert.AreEqual("Automatic 30%", telemetry.ControlState);
+        Assert.AreEqual(status, telemetry.OperatingStatus);
+        Assert.IsNull(telemetry.Value);
+        Assert.AreEqual(Start.AddSeconds(2), telemetry.TimestampUtc);
+        // The old reading is still available separately for the stale display.
+        Assert.AreEqual(70, rig.Unit.LastValidValue);
+        Assert.AreEqual(Start.AddSeconds(1), rig.Unit.LastValidTimestampUtc);
+    }
+
+    [TestMethod]
+    public void ThrowingResultSubscriber_StillPublishesTelemetryAndKeepsErrorVisible()
+    {
+        var rig = new Rig();
+        rig.Fan(FanOnline(75));
+        rig.Bus.Subscribe<CommandResult>(_ => throw new InvalidOperationException("result handler failed"));
+        int telemetryBefore = rig.Telemetry.Count();
+
+        var error = Assert.Throws<AggregateException>(() => rig.Bus.Publish(new ControlCommand
+        {
+            Source = "SCADAController",
+            DeviceId = "VentilationUnit",
+            CommandId = Guid.NewGuid(),
+            Action = "SetSpeed",
+            Payload = 45
+        }));
+
+        Assert.AreEqual("Manual 45%", rig.Unit.ControlState);
+        Assert.AreEqual(telemetryBefore + 1, rig.Telemetry.Count());
+        Assert.AreEqual("Manual 45%", rig.Telemetry.Last().ControlState);
+        Assert.IsTrue(ContainsMessage(error, "result handler failed"));
+    }
+
+    [TestMethod]
+    public void ThrowingTelemetrySubscriber_StillPublishesResultAndKeepsErrorVisible()
+    {
+        var rig = new Rig();
+        rig.Fan(FanOnline(75));
+        rig.Bus.Subscribe<TelemetryRecord>(_ => throw new InvalidOperationException("telemetry handler failed"));
+        int resultsBefore = rig.Results.Count();
+
+        var error = Assert.Throws<AggregateException>(() => rig.Bus.Publish(new ControlCommand
+        {
+            Source = "SCADAController",
+            DeviceId = "VentilationUnit",
+            CommandId = Guid.NewGuid(),
+            Action = "SetSpeed",
+            Payload = 45
+        }));
+
+        Assert.AreEqual(resultsBefore + 1, rig.Results.Count());
+        Assert.IsTrue(rig.Results.Last().Accepted);
+        Assert.IsTrue(ContainsMessage(error, "telemetry handler failed"));
+    }
+
+    [TestMethod]
+    public void ThrowingResultSubscriber_RejectedCommand_PublishesNoTelemetryButKeepsErrorVisible()
+    {
+        var rig = new Rig();
+        rig.Fan(FanOnline(75));
+        rig.Bus.Subscribe<CommandResult>(_ => throw new InvalidOperationException("result handler failed"));
+        int telemetryBefore = rig.Telemetry.Count();
+
+        var error = Assert.Throws<AggregateException>(() => rig.Bus.Publish(new ControlCommand
+        {
+            Source = "SCADAController",
+            DeviceId = "VentilationUnit",
+            CommandId = Guid.NewGuid(),
+            Action = "SetSpeed",
+            Payload = 101
+        }));
+
+        Assert.AreEqual("Manual 30%", rig.Unit.ControlState);
+        Assert.AreEqual(telemetryBefore, rig.Telemetry.Count());
+        Assert.IsTrue(ContainsMessage(error, "result handler failed"));
+    }
+
+    private static bool ContainsMessage(Exception error, string text) =>
+        error.Message.Contains(text)
+        || (error is AggregateException aggregate && aggregate.InnerExceptions.Any(inner => ContainsMessage(inner, text)))
+        || (error.InnerException != null && ContainsMessage(error.InnerException, text));
+
+    [TestMethod]
     public void BeforeFirstPoll_AcceptedCommandPublishesResultButNoTelemetry()
     {
         var rig = new Rig();

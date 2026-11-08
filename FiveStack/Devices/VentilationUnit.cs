@@ -112,10 +112,30 @@ public sealed class VentilationUnit : IControllableDevice
             }
         }
 
-        _bus.Publish(result);
+        // The setting has already changed, so send the telemetry even if a result subscriber
+        // throws, then report every error together.
+        List<Exception>? errors = null;
+        PublishCollectingErrors(result, ref errors);
         if (telemetry != null)
         {
-            _bus.Publish(telemetry);
+            PublishCollectingErrors(telemetry, ref errors);
+        }
+
+        if (errors != null)
+        {
+            throw new AggregateException(errors).Flatten();
+        }
+    }
+
+    private void PublishCollectingErrors<T>(T message, ref List<Exception>? errors) where T : Message
+    {
+        try
+        {
+            _bus.Publish(message);
+        }
+        catch (Exception error)
+        {
+            (errors ??= new List<Exception>()).Add(error);
         }
     }
 
