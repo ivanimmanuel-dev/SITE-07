@@ -1,26 +1,10 @@
 ﻿using System.Globalization;
 using FiveStack.Controllers;
 using FiveStack.Devices;
-using FiveStack.Messaging;
-using FiveStack.Simulation;
 
-using var bus = new MessageBus();
-using var input = new SimulationDataReader();
-
-var temperature = new TemperatureSensor(input, bus);
-using var ventilation = new VentilationUnit(input, bus);
-using var generator = new BackupGenerator(input, bus);
-using var lighting = new EmergencyLighting(input, bus);
-
-IMonitoredDevice[] devices =
-[
-    temperature,
-    ventilation,
-    generator,
-    lighting
-];
-
-using var controller = new SCADAController(bus, devices);
+// One shared bus, the reader, eight devices and the controller, created in startup order.
+using var host = new Sprint1Host();
+var controller = host.Controller;
 
 controller.TelemetryReceived += record =>
 {
@@ -50,13 +34,13 @@ controller.CommandCompleted += result =>
 
 Console.WriteLine("FiveStack - Sprint 1 terminal demonstration");
 Console.WriteLine("Uses CSV input and the shared MessageBus.");
-Console.WriteLine("Polling is manual: choose 1 to read the next CSV rows.");
-Console.WriteLine("LabDoor is not included in this version.");
+Console.WriteLine("Choose 1 to read the next CSV rows once, or 11 to poll once per second.");
+Console.WriteLine("Readings must arrive before a device accepts commands.");
 
 while (true)
 {
     Console.WriteLine();
-    Console.WriteLine("1 - Read next samples from all four devices");
+    Console.WriteLine("1 - Read next samples from all eight devices");
     Console.WriteLine("2 - Start generator");
     Console.WriteLine("3 - Stop generator");
     Console.WriteLine("4 - Turn emergency lighting On");
@@ -64,6 +48,9 @@ while (true)
     Console.WriteLine("6 - Set ventilation speed to 60%");
     Console.WriteLine("7 - Try invalid ventilation speed (150%)");
     Console.WriteLine("8 - Try commanding the read-only temperature sensor");
+    Console.WriteLine("9 - Lock the lab door");
+    Console.WriteLine("10 - Unlock the lab door");
+    Console.WriteLine("11 - Poll once per second for 10 seconds");
     Console.WriteLine("0 - Exit");
     Console.Write("Choose: ");
 
@@ -104,6 +91,19 @@ while (true)
             case "8":
                 controller.SendCommand(
                     TemperatureSensor.Id, "Start");
+                break;
+            case "9":
+                controller.SendCommand(LabDoor.Id, "Lock");
+                break;
+            case "10":
+                controller.SendCommand(LabDoor.Id, "Unlock");
+                break;
+            case "11":
+                await PollingLoop.RunAsync(
+                    controller.PollOnce,
+                    TimeSpan.FromSeconds(1),
+                    cycles: 10,
+                    onError: failure => Console.WriteLine($"[ERROR] {failure.Message}"));
                 break;
             default:
                 Console.WriteLine("Choose an option from the menu.");
