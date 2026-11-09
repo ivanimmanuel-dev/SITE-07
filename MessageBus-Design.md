@@ -2,7 +2,7 @@
 
 MessageBus is the one shared channel that carries telemetry, commands, command results and alarm events between the modules. It uses the Observer pattern: modules subscribe to a message type and the bus calls them whenever one is published.
 
-SCADAController creates the bus at startup, before the first polling cycle, and passes the same instance to every module. Nothing creates its own bus, and there is no static instance, so tests can use a fresh bus each time.
+The application's startup code creates the bus before the first polling cycle and passes the same instance to every module, including SCADAController. Nothing else creates its own bus, and there is no static instance, so tests can use a fresh bus each time.
 
 ## Messages
 
