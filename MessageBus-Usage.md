@@ -18,13 +18,21 @@ The last command runs only the MessageBus tests.
 
 ## One bus for the whole application
 
-SCADAController creates a single `MessageBus` at startup, before the first polling cycle, and passes the same instance to every module as an `IMessageBus`. A module that creates its own bus will not hear the others. There is no static instance, so tests create a fresh bus each time.
+The application's startup code creates a single `MessageBus` before the first polling cycle and passes the same instance to every module as an `IMessageBus`. SCADAController does not create the bus. It receives it in its constructor, together with the devices it polls, so the devices must be created first. A module that creates its own bus will not hear the others. There is no static instance, so tests create a fresh bus each time.
 
 ```csharp
 using var bus = new MessageBus();
-var controller = new SCADAController(bus, devices);
-var fan = new VentilationUnit(input, bus);
+using var input = new SimulationDataReader();
+
+// Create the devices first, each with the same bus.
+using var fan = new VentilationUnit(input, bus);
+var temperature = new TemperatureSensor(input, bus);
+
+// The controller receives the bus and the devices it will poll.
+using var controller = new SCADAController(bus, [fan, temperature]);
 ```
+
+`using var` disposes in the reverse order, so the controller and devices release their subscriptions before the bus is disposed.
 
 ## Messages
 
@@ -75,7 +83,9 @@ Rules to rely on:
 
 ## Errors
 
-If a handler throws, the other handlers still run, and then `Publish` throws an `AggregateException` with the errors. Callers that publish on a polling path must catch it, so one failing handler does not stop polling. SCADAController does this.
+If a handler throws, the other handlers still run, and then `Publish` throws an `AggregateException` with the errors.
+
+SCADAController's `PollOnce` does not hide these errors. It polls every device even if one fails, then throws one `AggregateException` with all of them. `SendCommand` also throws one after it has attempted both the command and any rejection. SCADAController has no polling loop of its own yet. Whatever code runs the loop that calls `PollOnce` must catch that exception, report it, and carry on, so one failing handler does not stop polling.
 
 A null message or handler throws `ArgumentNullException`.
 
@@ -92,6 +102,6 @@ Modules should dispose their own subscriptions at shutdown, as `VentilationUnit.
 | Controllable devices (VentilationUnit, and others as they land) | `TelemetryRecord`, `CommandResult` | `ControlCommand` (own `DeviceId` only) | Built |
 | VentilationUnit | as above | also `TelemetryRecord` from `AirQualitySensor` | Built |
 | Sensors (TemperatureSensor) | `TelemetryRecord` | nothing | Built |
-| SCADAController | `ControlCommand` | `TelemetryRecord`, `CommandResult` | In review (#22) |
+| SCADAController | `ControlCommand`, and a `CommandResult` when it rejects a request itself | `TelemetryRecord`, `CommandResult` | Built (first version) |
 | AlarmManager | `AlarmEvent` | `TelemetryRecord` | Designed, not built |
 | DataLogger | nothing | all four concrete types | Designed, not built |
