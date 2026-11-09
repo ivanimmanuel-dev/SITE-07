@@ -170,3 +170,96 @@ during review. Planned tests must not be reported as executed.
 
 Passing component tests does not establish that the complete
 application or Sprint 1 demonstration is ready.
+
+## Setup and usage
+
+### Requirements
+
+- .NET SDK 10.
+- Run commands from the directory containing FiveStack.slnx.
+- Component tests can run on macOS. The WPF dashboard requires Windows.
+
+### Build and test
+
+```bash
+dotnet restore FiveStack.slnx
+dotnet build FiveStack.slnx
+dotnet test FiveStack.slnx
+```
+
+### Input files
+
+The generator and lighting use:
+
+- SimulationData/BackupGenerator.csv
+- SimulationData/EmergencyLighting.csv
+
+Both files use this header:
+
+```csv
+DeviceId,Value,Unit,Status
+```
+
+Example generator row:
+
+```csv
+BackupGenerator,75,%,Online
+```
+
+Example lighting row:
+
+```csv
+EmergencyLighting,90,%,Online
+```
+
+Online values must be finite percentages between 0 and 100.
+Status can be Online, Offline or Fault.
+
+### Connecting the components
+
+Create one MessageBus and one SimulationDataReader. Pass both
+instances to BackupGenerator and EmergencyLighting.
+
+Pass the same bus and the devices to SCADAController.
+Subscribe to controller events before calling PollOnce.
+
+The reader accepts an explicit directory path. Its default is
+SimulationData under AppContext.BaseDirectory.
+
+Example composition:
+
+```csharp
+using var bus = new MessageBus();
+using var input = new SimulationDataReader(simulationDirectory);
+using var generator = new BackupGenerator(input, bus);
+using var lighting = new EmergencyLighting(input, bus);
+
+using var controller = new SCADAController(
+    bus,
+    new IMonitoredDevice[] { generator, lighting });
+
+controller.PollOnce();
+controller.SendCommand(BackupGenerator.Id, "Start");
+controller.SendCommand(EmergencyLighting.Id, "On");
+```
+
+The example requires the FiveStack.Controllers, FiveStack.Devices,
+FiveStack.Messaging and FiveStack.Simulation namespaces.
+simulationDirectory must point to the folder containing the CSV files.
+
+PollOnce reads one sample per registered device. It does not start
+a timer. Scheduled polling and dashboard integration remain pending.
+
+### Test results
+
+The local run before the initial PR submission completed with:
+- 211 tests passed.
+- 0 failed or skipped.
+- 7 MSTest analyzer warnings.
+- macOS ARM64 with .NET SDK 10.0.403.
+
+This includes 48 added cases covering the two devices, the initial
+controller flow and CSV integration.
+
+These results cover component and integration tests, not a complete
+Windows dashboard demonstration.
