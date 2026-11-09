@@ -7,25 +7,25 @@ namespace FiveStack.Tests;
 public sealed class SensorReadingTests
 {
     [TestMethod]
-    public void IsTemperatureCritical_Above40_ReturnsTrue()
+    public void IsTemperatureCritical_At31_ReturnsTrue()
     {
-        bool result = SensorReading.IsTemperatureCritical(45.0);
+        bool result = SensorReading.IsTemperatureCritical(31.0);
 
         Assert.IsTrue(result);
     }
 
     [TestMethod]
-    public void IsTemperatureCritical_Below40_ReturnsFalse()
+    public void IsTemperatureCritical_At29_ReturnsFalse()
     {
-        bool result = SensorReading.IsTemperatureCritical(25.0);
+        bool result = SensorReading.IsTemperatureCritical(29.0);
 
         Assert.IsFalse(result);
     }
 
     [TestMethod]
-    public void IsTemperatureCritical_At40_ReturnsFalse()
+    public void IsTemperatureCritical_At30_ReturnsFalse()
     {
-        bool result = SensorReading.IsTemperatureCritical(40.0);
+        bool result = SensorReading.IsTemperatureCritical(30.0);
 
         Assert.IsFalse(result);
     }
