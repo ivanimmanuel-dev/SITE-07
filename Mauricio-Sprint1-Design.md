@@ -263,3 +263,143 @@ controller flow and CSV integration.
 
 These results cover component and integration tests, not a complete
 Windows dashboard demonstration.
+
+## T08 — Proposed full controller lifecycle
+
+Status: Design proposal for team review.
+The current controller implements only the initial device flow.
+The lifecycle below is planned, not implemented or tested yet.
+
+### Responsibilities and connections
+
+MainDashboard submits requests to the controller and displays its
+view state. It does not access device classes or SQLite directly.
+
+The application startup path will use SCADAController to coordinate:
+- One shared MessageBus.
+- SimulationDataReader.
+- Nine registered devices.
+- AlarmManager.
+- DataLogger.
+- Dashboard update subscriptions.
+
+The controller receives telemetry, command results and alarm events.
+Device commands and results use the existing shared message types.
+
+WPF updates must be dispatched to the UI thread. Polling, input
+access and database writes must run outside that thread.
+
+The current TelemetryReceived and CommandCompleted events support
+the initial flow. The final IController/view-state contract and
+lifecycle operations must be agreed with the dashboard owner before
+implementation. Existing shared device interfaces remain unchanged.
+
+### Proposed controller states
+
+| State | Meaning |
+|---|---|
+| Created | Controller exists; startup has not completed. |
+| Starting | Services, storage, devices and subscribers are being prepared. |
+| Running | Polling and valid operator requests are enabled. |
+| LoggingFault | Polling and new control requests are paused; pending messages are retained. |
+| Stopping | New work is blocked while deliveries and writes finish. |
+| Stopped | Resources have been released. |
+| StartupFailed | Startup could not finish; polling remains disabled. |
+
+These are proposed application lifecycle states. They are not
+currently exposed as an enum or property by SCADAController.
+
+### Startup sequence
+
+1. Enter Starting and keep operator actions disabled.
+2. Create the shared bus and input reader.
+3. Initialize SQLite storage and attach DataLogger to all four
+   message types before any application messages are published.
+4. Create and register all nine devices with the shared services.
+5. Attach AlarmManager and controller/dashboard subscriptions.
+6. Apply the documented initial settings:
+   door Locked, ventilation Manual at 30%, generator Stopped,
+   lighting Off, suppression Disarmed and alarms Normal.
+7. Start a non-overlapping one-second polling cycle.
+8. Enter Running and enable controls only for valid Online targets.
+
+If required storage or service initialization fails, show the
+problem and do not start polling. Release resources already created.
+
+Individual CSV failures produce device-specific Fault telemetry;
+they do not prevent the other devices from being polled.
+
+### Polling and command routing
+
+Each polling cycle reads one sample per registered device.
+Cycles must not overlap.
+
+The controller validates target identity and whether the target
+supports control. The target device validates its supported action,
+payload and current availability before changing its setting.
+
+Each request receives a result with the originating CommandId.
+Unknown targets and read-only targets receive explained rejections.
+Commands must affect only the matching device.
+
+The controller preserves last valid readings and sample times for
+stale display. Current availability and local alarm status remain
+separate from those retained values.
+
+### Logging failure and recovery
+
+DataLogger reports write failures through its status callback,
+avoiding a message-logging feedback loop.
+
+On a write failure:
+- Enter LoggingFault.
+- Pause polling and new control requests.
+- Preserve pending messages in memory.
+- Show the logging fault and a Retry logging action.
+
+Retry saves pending messages using their original MessageIds.
+Resume Running only after all pending messages are stored.
+Repeated writes of the same MessageId must not create duplicates.
+
+### Shutdown sequence
+
+1. Enter Stopping and disable new control requests.
+2. Stop scheduling polls and wait for the current poll to finish.
+3. Keep message subscribers available while in-progress deliveries
+   and any resulting messages finish.
+4. Finish pending database writes.
+5. Release device and service subscriptions.
+6. Close input files, database resources and the bus.
+7. Enter Stopped and allow the window to close.
+
+If pending writes cannot finish, keep the application open, report
+the logging fault and offer Retry logging. Do not discard messages.
+After recovery, complete the shutdown sequence before exiting.
+
+Controller.Dispose currently removes only controller subscriptions.
+It does not implement this complete shutdown sequence.
+
+### Planned lifecycle test cases
+
+The cases below are planned. They are not included in the
+211-test execution result already recorded.
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| CT-L01 | Start with valid files and writable storage | Nine devices are registered with the specified initial settings. |
+| CT-L02 | Observe the first polling cycle | Logger and required subscribers are attached before the first message. |
+| CT-L03 | A polling cycle takes longer than one second | No second cycle runs concurrently. |
+| CT-L04 | One device file is missing | That device reports Fault; the other devices continue updating. |
+| CT-L05 | Send a valid command to one device | Only that target changes; its result retains the CommandId. |
+| CT-L06 | Send an unknown, read-only, unsupported or invalid request | An explained rejection is returned without changing device settings. |
+| CT-L07 | Force a database write failure | Polling and new requests pause; pending messages are retained. |
+| CT-L08 | Restore storage and retry | Pending IDs are saved once; operation resumes after the queue is empty. |
+| CT-L09 | Close during a poll or message delivery | Current work and resulting writes finish before resources are released. |
+| CT-L10 | Close while failed writes are pending | The window stays open for retry and messages are preserved. |
+| CT-L11 | Restart after settings changed | CSV cursors and control settings reset; previous SQLite records remain. |
+| CT-L12 | Required service initialization fails | Polling never starts and partially created resources are released. |
+| CT-L13 | Receive an update from a worker thread | WPF presentation changes occur on the UI thread. |
+
+Existing controller and CSV tests cover portions of CT-L04,
+CT-L05 and CT-L06. Full lifecycle and Windows HMI verification
+remain pending.
