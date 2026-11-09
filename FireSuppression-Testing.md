@@ -4,4 +4,6 @@ Run `dotnet test FiveStack.slnx --configuration Release`. FireSuppressionTests c
 
 These are automated module/controller tests. The WPF dialog is not present; manual dialog checks and teammate review remain pending. The implementation is in the T27 PR; merge that dependency first.
 
-Validation: .NET SDK 10.0.403, Release suite: 222 passed, 0 failed, 0 skipped. Saved TRX evidence is in evidence/sprint1.
+The throwing-result-subscriber regression covers both Arm and Activate. It verifies the accepted correlated result, updated telemetry and device state, and propagation of the original subscriber exception.
+
+Validation: .NET SDK 10.0.403, Release suite: 224 passed, 0 failed, 0 skipped. Saved TRX evidence is in evidence/sprint1.

@@ -23,6 +23,46 @@ public sealed class FireSuppressionTests
     };
 
     [TestMethod]
+    [DataRow("Arm", "Armed")]
+    [DataRow("Activate", "Activated")]
+    public void AcceptedActionPublishesTelemetryWhenResultSubscriberThrows(string action, string expectedState)
+    {
+        using var bus = new MessageBus();
+        using var input = new Input(FireSuppression.Id, "%", 90);
+        using var device = new FireSuppression(input, bus);
+        device.Poll();
+        if (action == "Activate")
+        {
+            bus.Publish(Command("Arm"));
+        }
+
+        var failure = new InvalidOperationException("Result subscriber failed.");
+        var results = new List<CommandResult>();
+        var readings = new List<TelemetryRecord>();
+        using var throwing = bus.Subscribe<CommandResult>(_ => throw failure);
+        using var resultSubscription = bus.Subscribe<CommandResult>(results.Add);
+        using var telemetrySubscription = bus.Subscribe<TelemetryRecord>(readings.Add);
+        var command = Command(action);
+
+        var error = Assert.ThrowsExactly<AggregateException>(() => bus.Publish(command));
+
+        var errors = error.Flatten().InnerExceptions;
+        Assert.HasCount(1, errors);
+        Assert.AreSame(failure, errors[0]);
+        Assert.HasCount(1, results);
+        Assert.IsTrue(results[0].Accepted);
+        Assert.AreEqual(command.CommandId, results[0].CommandId);
+        Assert.AreEqual(action, results[0].Action);
+        Assert.AreEqual(expectedState, results[0].ControlState);
+        Assert.HasCount(1, readings);
+        Assert.AreEqual(FireSuppression.Id, readings[0].DeviceId);
+        Assert.AreEqual(expectedState, readings[0].ControlState);
+        Assert.AreEqual(90.0, readings[0].Value);
+        Assert.AreEqual(input.Sample.TimestampUtc, readings[0].TimestampUtc);
+        Assert.AreEqual(expectedState, device.ControlState);
+    }
+
+    [TestMethod]
     public void SuppressionConfirmationCancellationAndRestartFollowSrs()
     {
         using var bus = new MessageBus();
