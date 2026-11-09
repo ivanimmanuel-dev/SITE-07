@@ -1,82 +1,147 @@
 ﻿
 using FiveStack.Pressure;
-using System;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 
-namespace FiveStack
+namespace FiveStack.Tests
 {
-    public static class PressureSensorTests
+    [TestClass]
+    public class PressureSensorTests
     {
-        public static void Run()
+        private static PressureSensor CreateSensor()
         {
-            int passed = 0;
-            int failed = 0;
+            return new PressureSensor("PRESSURE-001", 95, 115);
+        }
 
-            void Test(string name, bool condition)
-            {
-                if (condition)
-                {
-                    Console.WriteLine($"PASS: {name}");
-                    passed++;
-                }
-                else
-                {
-                    Console.WriteLine($"FAIL: {name}");
-                    failed++;
-                }
-            }
+        [TestMethod]
+        public void T01_NormalReading()
+        {
+            var sensor = CreateSensor();
+            sensor.UpdatePressure(105);
 
-            // Example thresholds for simulation only
-            var sensor = new PressureSensor(
-                "PRESSURE-001", 20, 80);
+            Assert.AreEqual(
+                PressureAlarm.Normal, sensor.GetAlarm());
+        }
 
-            // T01: Normal pressure
-            sensor.UpdatePressure(50);
-            Test("T01 - Normal reading",
-                sensor.GetAlarm() == PressureAlarm.Normal);
+        [TestMethod]
+        public void T02_LowPressureAlarm()
+        {
+            var sensor = CreateSensor();
+            sensor.UpdatePressure(94);
 
-            // T02: Low pressure
-            sensor.UpdatePressure(10);
-            Test("T02 - Low pressure alarm",
-                sensor.GetAlarm() == PressureAlarm.LowPressure);
+            Assert.AreEqual(
+                PressureAlarm.LowPressure, sensor.GetAlarm());
+        }
 
-            // T03: High pressure
-            sensor.UpdatePressure(90);
-            Test("T03 - High pressure alarm",
-                sensor.GetAlarm() == PressureAlarm.HighPressure);
+        [TestMethod]
+        public void T03_HighPressureAlarm()
+        {
+            var sensor = CreateSensor();
+            sensor.UpdatePressure(116);
 
-            // T04: Alarm returns to normal
-            sensor.UpdatePressure(50);
-            Test("T04 - Alarm clears",
-                sensor.GetAlarm() == PressureAlarm.Normal);
+            Assert.AreEqual(
+                PressureAlarm.HighPressure, sensor.GetAlarm());
+        }
 
-            // T05: Negative reading
+        [TestMethod]
+        public void T04_AlarmClears()
+        {
+            var sensor = CreateSensor();
+
+            sensor.UpdatePressure(116);
+            Assert.AreEqual(
+                PressureAlarm.HighPressure, sensor.GetAlarm());
+
+            sensor.UpdatePressure(105);
+            Assert.AreEqual(
+                PressureAlarm.Normal, sensor.GetAlarm());
+        }
+
+        [TestMethod]
+        public void T05_LowerBoundary()
+        {
+            var sensor = CreateSensor();
+            sensor.UpdatePressure(95);
+
+            Assert.AreEqual(
+                PressureAlarm.Normal, sensor.GetAlarm());
+        }
+
+        [TestMethod]
+        public void T06_UpperBoundary()
+        {
+            var sensor = CreateSensor();
+            sensor.UpdatePressure(115);
+
+            Assert.AreEqual(
+                PressureAlarm.Normal, sensor.GetAlarm());
+        }
+
+        [TestMethod]
+        public void T07_NegativeInputRejected()
+        {
+            var sensor = CreateSensor();
             sensor.UpdatePressure(-10);
-            Test("T05 - Negative input rejected",
-                sensor.GetAlarm() ==
-                    PressureAlarm.InvalidReading);
 
-            // T06: Invalid numeric input
+            Assert.AreEqual(
+                PressureAlarm.InvalidReading, sensor.GetAlarm());
+        }
+
+        [TestMethod]
+        public void T08_NaNInputRejected()
+        {
+            var sensor = CreateSensor();
             sensor.UpdatePressure(double.NaN);
-            Test("T06 - NaN rejected",
-                sensor.GetAlarm() ==
-                    PressureAlarm.InvalidReading);
 
-            // T07: Offline device
+            Assert.AreEqual(
+                PressureAlarm.InvalidReading, sensor.GetAlarm());
+        }
+
+        [TestMethod]
+        public void T09_OfflineDevice()
+        {
+            var sensor = CreateSensor();
+
             sensor.SetHealth(PressureHealth.Offline);
-            sensor.UpdatePressure(50);
-            Test("T07 - Offline device",
-                sensor.GetAlarm() ==
-                    PressureAlarm.DeviceUnavailable);
+            sensor.UpdatePressure(105);
 
-            // T08: Device recovery
+            Assert.AreEqual(
+                PressureAlarm.DeviceUnavailable,
+                sensor.GetAlarm());
+        }
+
+        [TestMethod]
+        public void T10_DeviceRecovery()
+        {
+            var sensor = CreateSensor();
+
+            sensor.SetHealth(PressureHealth.Offline);
             sensor.SetHealth(PressureHealth.Online);
-            sensor.UpdatePressure(50);
-            Test("T08 - Device recovery",
-                sensor.GetAlarm() == PressureAlarm.Normal);
+            sensor.UpdatePressure(105);
 
-            Console.WriteLine();
-            Console.WriteLine($"Passed: {passed}");
-            Console.WriteLine($"Failed: {failed}");
+            Assert.AreEqual(
+                PressureAlarm.Normal, sensor.GetAlarm());
+        }
+
+        [TestMethod]
+        public void T11_PressureReadingValue()
+        {
+            var sensor = CreateSensor();
+            sensor.UpdatePressure(105);
+
+            var reading = sensor.ReadPressure();
+
+            Assert.AreEqual(105.0, reading.Value);
+        }
+
+        [TestMethod]
+        public void T12_PressureUnit()
+        {
+            var sensor = CreateSensor();
+            sensor.UpdatePressure(105);
+
+            var reading = sensor.ReadPressure();
+
+            Assert.AreEqual("kPa", reading.Unit);
         }
     }
 }
