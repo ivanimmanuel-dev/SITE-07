@@ -106,3 +106,7 @@ Final C# interface signatures and shared message types will be aligned with T03 
 - **T04:** MessageBus design and routing.
 
 **Status:** Design draft prepared for team review. Test cases are planned, not executed.
+
+## Sprint 1 requirements review
+
+Checked REQ-FUN-016, REQ-INT-001/002/006: finite nonnegative ppm, Normal at 1000, Alarm above 1000, Unknown on unavailable input; independent CSV position/looping and a fresh UTC sample timestamp; current local conditions published on the shared bus; retained alarms owned by AlarmManager. Shared IMonitoredDevice and message contracts are proposed in PR #22 and need T03/T04 owner acceptance. Implementation and executed tests are delivered separately under T37.
