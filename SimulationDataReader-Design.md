@@ -71,3 +71,14 @@ Polling cycles run in order without overlapping. File access runs off the WPF UI
 The stale display, control-setting and logging-pause checks also need the device/controller integration.
 
 This covers T05 and prepares the reader work for T20/T28. Main SRS references are REQ-FUN-002 through 004, 018, 021, 023, 025 and REQ-INT-001, 002, 006, 007.
+
+## Using the reader
+
+The implementation is in FiveStack.Simulation. Each device receives the same IInputSource and calls ReadNext with its class name during the controller's polling cycle.
+
+```csharp
+using IInputSource input = new SimulationDataReader();
+InputSample sample = input.ReadNext("TemperatureSensor");
+```
+
+The default folder is SimulationData beside the executable. The nine example CSV files are copied there when building. Pass a different directory to the constructor for test scenarios. The controller schedules reads once per second and pauses them during logging faults. Device classes handle stale display, local alarms and control settings.
