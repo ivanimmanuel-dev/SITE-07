@@ -93,3 +93,19 @@ Final C# interface signatures and shared message types will be aligned with T03 
 - **T04:** MessageBus design and routing.
 
 **Status:** Design draft prepared for team review. Test cases are planned, not executed.
+
+## Sprint 1 implementation follow-up
+
+`FireSuppression(IInputSource, IMessageBus)` implements the proposed
+`IControllableDevice` from PR #22. `Poll()` publishes validated condition readings;
+the command subscription handles targeted Arm/Activate and returns correlated
+results. `FireSuppressionActions` is the dashboard confirmation boundary:
+cancellation sends no command; confirmation sends one Activate command with no
+value payload, matching REQ-INT-003. Activated remains terminal until a fresh
+device instance is constructed at application restart.
+
+Executed automated coverage in `LeslieDeviceTests` and
+`LeslieCsvIntegrationTests` includes state rules, cancellation, telemetry,
+19/20-percent boundaries, invalid/unavailable input and target isolation.
+See `Leslie-Sprint1-Notes.md` for setup and saved results. WPF dialog wiring,
+manual GUI checks and peer approval remain integration/review work.

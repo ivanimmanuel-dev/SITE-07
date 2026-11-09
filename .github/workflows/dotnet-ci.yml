@@ -4,7 +4,7 @@ on:
   push:
     branches: [master]
   pull_request:
-    branches: [master]
+    branches: [master, mauricio/sprint1-devices-controller]
 
 jobs:
   build-and-test:
