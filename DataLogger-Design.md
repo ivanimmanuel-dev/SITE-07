@@ -116,3 +116,16 @@ Final C# interface signatures and shared message types will be aligned with T03 
 **Status:** Design draft prepared for team review. Test cases are planned, not executed.
 
 **SRS References:** REQ-FUN-019, REQ-FUN-020, REQ-FUN-021, REQ-INT-005, REQ-NFR-006, REQ-NFR-009.
+
+## Sprint 1 requirements review
+
+Reviewed against the SRS on November 8, 2026. Store the full concrete message
+payload, including CommandId on commands/results and lifecycle fields on alarm
+events. On duplicate MessageId, retain the existing row unchanged. Subscribe to
+all four concrete message types before the first polling cycle. Use a serialized
+worker off the UI thread and a status callback to notify the controller of write
+failure without a message-bus logging feedback loop. Keep pending messages until
+all retries persist successfully; polling, new commands and close must remain
+blocked during that interval. Database setup uses writable application data.
+These are acceptance requirements for the Sprint 2 implementation, not claims
+of executed database tests. Final shared-contract acceptance needs T03/T04 review.
