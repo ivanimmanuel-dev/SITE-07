@@ -1,8 +1,7 @@
 # Sprint 1 — Controller, Generator and Lighting
 
 Owner: Mauricio Ardon Hernandez
-Status: Implementation prepared for team review.
-Shared architecture decisions remain subject to team agreement.
+Status: Sprint 1 component implementation and peer review are merged. Full controller lifecycle and WPF integration remain planned.
 
 ## Scope
 
@@ -16,7 +15,7 @@ It uses the existing messaging, device and input contracts without
 modifying their interfaces.
 
 Related tasks: T03, T08, T11, T12, T22, T26, T30 and T42.
-This document does not claim that every related task is complete.
+The lifecycle section below lists the remaining integration work.
 
 ## Shared contracts and responsibilities — T03
 
@@ -248,7 +247,7 @@ FiveStack.Messaging and FiveStack.Simulation namespaces.
 simulationDirectory must point to the folder containing the CSV files.
 
 PollOnce reads one sample per registered device. It does not start
-a timer. Scheduled polling and dashboard integration remain pending.
+a timer. PollingLoop now schedules the terminal prototype; WPF dashboard integration remains pending.
 
 ### Test results
 
@@ -266,7 +265,7 @@ Windows dashboard demonstration.
 
 ## T08 — Proposed full controller lifecycle
 
-Status: Design proposal for team review.
+Status: Planned full application lifecycle; not implemented yet.
 The current controller implements only the initial device flow.
 The lifecycle below is planned, not implemented or tested yet.
 

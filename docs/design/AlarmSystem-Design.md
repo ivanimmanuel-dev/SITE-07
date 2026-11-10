@@ -48,7 +48,7 @@ Acknowledge marks all currently retained alarms as acknowledged and preserves th
 
 Reset removes retained alarms only when all conditions have cleared, all source devices have valid Online readings and all retained alarms are acknowledged. Otherwise, preserve the records and explain the blocked reset.
 
-AlarmManager publishes Raised, ConditionCleared, Acknowledged and Reset events. The controller supplies HMI updates, and DataLogger stores the bus messages. T03/T04 will settle the shared method signatures.
+AlarmManager publishes Raised, ConditionCleared, Acknowledged and Reset events. The controller supplies HMI updates, and DataLogger stores the bus messages. The shared interfaces and message records are implemented.
 
 ## Tests to run
 

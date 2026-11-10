@@ -8,7 +8,7 @@ namespace FiveStack.Tests;
 // REQ-NFR-003 asks for each telemetry update and command outcome to reach the HMI within
 // two seconds, with measured timings. These tests measure the MessageBus share of that
 // budget. The asserted limits are deliberately generous so a slow build machine does not
-// fail them, and the measured numbers are printed and recorded in Tests/Results.
+// fail them, and the measured numbers are printed and recorded in docs/testing.
 [TestClass]
 public sealed class MessageBusTimingTests
 {

@@ -1,8 +1,8 @@
 # MessageBus usage
 
-MessageBus is the one shared channel that carries telemetry, commands, command results and alarm events between SITE-07's modules. Modules subscribe to a message type and the bus calls them whenever one is published. The design and reasons are in `MessageBus-Design.md`. This page is for people using it.
+MessageBus is the one shared channel that carries telemetry, commands, command results and alarm events between SITE-07's modules. Modules subscribe to a message type and the bus calls them whenever one is published. The design and reasons are in [MessageBus design](../design/MessageBus-Design.md). This page is for people using it.
 
-The code is in `FiveStack/Messaging`. The tests are in `FiveStack.Tests/MessageBusTests.cs` and `MessageBusTimingTests.cs`, and their results are in `Tests/Results/MessageBus-Results.md`.
+The code is in `FiveStack/Messaging`. The tests are in `FiveStack.Tests/MessageBusTests.cs` and `MessageBusTimingTests.cs`, and their results are in [MessageBus results](../testing/MessageBus-Results.md).
 
 ## Setup
 
@@ -99,9 +99,9 @@ Modules should dispose their own subscriptions at shutdown, as `VentilationUnit.
 
 | Module | Publishes | Subscribes to | State |
 |---|---|---|---|
-| Controllable devices (VentilationUnit, and others as they land) | `TelemetryRecord`, `CommandResult` | `ControlCommand` (own `DeviceId` only) | Built |
+| Six controllable devices | `TelemetryRecord`, `CommandResult` | `ControlCommand` (own `DeviceId` only) | Built |
 | VentilationUnit | as above | also `TelemetryRecord` from `AirQualitySensor` | Built |
-| Sensors (TemperatureSensor) | `TelemetryRecord` | nothing | Built |
+| Three read-only sensors | `TelemetryRecord` | nothing | Built |
 | SCADAController | `ControlCommand`, and a `CommandResult` when it rejects a request itself | `TelemetryRecord`, `CommandResult` | Built (first version) |
-| AlarmManager | `AlarmEvent` | `TelemetryRecord` | Designed, not built |
+| AlarmManager | `AlarmEvent` | `TelemetryRecord` | Built |
 | DataLogger | nothing | all four concrete types | Designed, not built |

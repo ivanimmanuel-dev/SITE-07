@@ -1,47 +1,42 @@
-# FiveStack — Unit Testing
+# SITE-07
 
-## Project
-FiveStack — CSCN72030 Software Development Life Cycle Project
+FiveStack's research-facility SCADA project for CSCN72030.
 
-## T02 — Repository and Build Checks
+The current terminal prototype monitors nine simulated devices and supports six controllable devices through one shared MessageBus. It includes independent CSV replay, manual/automatic ventilation and retained alarms. The WPF HMI and SQLite logging are the next integration work.
 
-The solution includes an MSTest project named `FiveStack.Tests` to support automated unit testing.
+## Build, run and test
 
-### Unit Tests
-Three tests verify the SRS temperature-alarm boundary: 29 and 30 degrees Celsius are normal; 31 degrees Celsius triggers the alarm. The alarm threshold is strictly above 30 degrees Celsius.
+Install the .NET 10 SDK. From the repository root:
 
-### Verification
-- Run `dotnet test FiveStack.slnx --configuration Release` to build and execute the tests.
-- All three boundary tests passed locally using .NET SDK 10.0.403.
-- GitHub Actions runs restore, Release build and unit tests on pull requests targeting `master` and pushes to `master`.
-
-## T34 — Sprint 1 prototype run notes
-
-The terminal prototype runs one shared MessageBus, the CSV reader, nine devices and the controller. Run it with the .NET 10 SDK:
-
-```
-dotnet run --project FiveStack/FiveStack.csproj
+```powershell
+dotnet build FiveStack.slnx --configuration Release
+dotnet run --project FiveStack
+dotnet test FiveStack.slnx --configuration Release
 ```
 
-The CSV files are read from `FiveStack/SimulationData` and copied beside the program when it is built. AlarmManager retains source alarms, and AlarmSystem reports the overall alarm state. AlarmSystem is polled last so the summary includes the current cycle.
+Choose **1** to read all devices once or **11** for ten automatic polling cycles. Readings must arrive before commands are accepted. Options **12**, **13** and **14** acknowledge, reset and list retained alarms. See [prototype checks](docs/testing/Prototype-Checks.md) for the full menu and alarm walkthrough.
 
-| Menu choice | What it does |
+## Repository layout
+
+| Folder | Contents |
 |---|---|
-| 1 | Reads the next row for all nine devices once |
-| 11 | Polls once per second for ten seconds |
-| 9, 10 | Locks or unlocks the lab door |
-| 2, 3 | Starts or stops the generator |
-| 4, 5 | Turns emergency lighting on or off |
-| 6, 7 | Sets ventilation speed to 60 (accepted) or 150 (rejected) |
-| 8 | Sends a command to the read-only temperature sensor (rejected) |
-| 12, 13 | Acknowledges retained alarms or resets them once their conditions clear |
-| 14 | Shows the retained source alarms, acknowledgement state and recorded values/times |
-| 0 | Exits |
+| `FiveStack/` | Application code |
+| `FiveStack.Tests/` | Automated component and integration tests |
+| `FiveStack/SimulationData/` | Nine CSV files copied beside the executable during build |
+| `docs/design/` | Class designs, shared contracts and planned lifecycle |
+| `docs/implementation/` | Module behavior and usage notes |
+| `docs/testing/` | Manual checks, test reports and saved test evidence |
+| `.github/workflows/` | Build and test workflow |
 
-Choose 1 or 11 first. A device rejects commands until it has a reading.
+## Documentation
 
-Expected first checks: temperature repeats 24, 31, 26 and raises its alarm only at 31. Pressure repeats 105, 94, 105 kPa and alarms at 94. Air quality repeats 900, 1001, 900 ppm and alarms at 1001. The door, ventilation, generator, lighting and suppression health values repeat 100, 19, 100 percent and alarm at 19. Unlock and Lock on the door are each accepted and keep their setting while the health rows repeat.
+- [Controller, generator and lighting](docs/design/Controller-Design.md)
+- [MessageBus design](docs/design/MessageBus-Design.md) and [usage](docs/implementation/MessageBus-Usage.md)
+- [Simulation input](docs/design/SimulationDataReader-Design.md)
+- [AlarmManager design](docs/design/AlarmManager-Design.md) and [alarm implementation](docs/implementation/AlarmSystem-Implementation.md)
+- [DataLogger design](docs/design/DataLogger-Design.md)
+- [Prototype and test instructions](docs/testing/Prototype-Checks.md)
 
-The same flow is tested automatically in `Sprint1IntegrationTests` and `PollingLoopTests`.
+Device logic is separate from the HMI. Commands and updates use the shared message types; simulated condition values do not overwrite operator settings. Production code and automated tests are C#. The planned common graphical HMI uses WPF on Windows.
 
-To check alarms, choose 1 twice: the second rows raise source alarms and the summary becomes Active. Choose 12 to acknowledge them, then 13 to see Reset rejected while conditions are active. Choose 1 again to read the normal third rows: the retained alarms become Cleared. Choose 13 to reset them and return to Normal. The alarm list is shown after polling and alarm actions. These are terminal checks; WPF display checks remain separate.
+GitHub Actions builds and tests pull requests and pushes to `master`. Work is reviewed through pull requests before merging.

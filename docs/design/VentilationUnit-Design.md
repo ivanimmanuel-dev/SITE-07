@@ -70,7 +70,7 @@ A handler that publishes telemetry while the bus is delivering a message relies 
 
 VentilationUnit implements IControllableDevice and its monitoring contract. It uses IInputSource for fan health and IMessageBus to publish telemetry and results and to subscribe to commands and air-quality telemetry. It releases its subscriptions at shutdown. It never uses WPF controls or SQLite directly.
 
-Each cycle it publishes one TelemetryRecord with Source and DeviceId set to VentilationUnit, fan health as the value, unit %, the operating status, the local alarm and the control state. The ControlState is proposed as a string like `Manual 45%`, `Automatic 80%` or `Automatic 80%, Input unavailable`. T03 will settle the final shared types and signatures.
+Each cycle it publishes one TelemetryRecord with Source and DeviceId set to VentilationUnit, fan health as the value, unit %, the operating status, the local alarm and the control state. ControlState is a string such as `Manual 45%`, `Automatic 80%` or `Automatic 80%, Input unavailable`. The shared interfaces and message records are implemented.
 
 ## Tests to run
 

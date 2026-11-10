@@ -2,7 +2,7 @@
 
 **Project:** FiveStack — SITE-07  
 **Component:** AirQualitySensor  
-**Status:** Draft — pending T03 and T04 interface review
+**Status:** Design reviewed; shared interfaces are implemented.
 
 ## 1. Test Cases
 
@@ -72,7 +72,7 @@ The AirQualitySensor component will provide operations to:
 - Publish telemetry through the shared MessageBus.
 - Reject unsupported control commands because AirQualitySensor is read-only.
 
-Final C# interface signatures and shared message types will be aligned with T03 and T04.
+The shared interfaces and message records are implemented in FiveStack/Devices, FiveStack/Simulation and FiveStack/Messaging.
 
 ## 4. Air-Quality Readings and Source-Alarm Requirements
 
@@ -105,4 +105,4 @@ Final C# interface signatures and shared message types will be aligned with T03 
 - **T03:** Shared device interfaces and message definitions.
 - **T04:** MessageBus design and routing.
 
-**Status:** Design draft prepared for team review. Test cases are planned, not executed.
+The cases above describe the design. Execution results are recorded separately in the testing notes.
