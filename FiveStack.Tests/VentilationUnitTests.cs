@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using FiveStack.Devices;
 using FiveStack.Messaging;
 using FiveStack.Simulation;
@@ -15,7 +16,7 @@ public sealed class VentilationUnitTests
         public FakeInput Input { get; } = new();
         public VentilationUnit Unit { get; }
         // Everything the unit published, in order.
-        public List<Message> Published { get; } = new();
+        public ConcurrentQueue<Message> Published { get; } = new();
 
         // A ready rig has already polled one healthy sample, so the unit accepts commands.
         // Pass false to test the unit before its first poll.
@@ -35,7 +36,7 @@ public sealed class VentilationUnitTests
         {
             if (message.Source == "VentilationUnit")
             {
-                Published.Add(message);
+                Published.Enqueue(message);
             }
         }
 
@@ -197,7 +198,7 @@ public sealed class VentilationUnitTests
 
         rig.Air(1001);
 
-        Assert.AreEqual(before + 1, rig.Telemetry.Count());
+        Assert.HasCount(before + 1, rig.Telemetry.ToArray());
         Assert.AreEqual("Automatic 80%", rig.Telemetry.Last().ControlState);
     }
 
@@ -209,7 +210,7 @@ public sealed class VentilationUnitTests
 
         rig.Air(950);
 
-        Assert.AreEqual(before, rig.Published.Count);
+        Assert.HasCount(before, rig.Published);
     }
 
     [TestMethod]
@@ -301,7 +302,7 @@ public sealed class VentilationUnitTests
 
         rig.Air(null, OperatingStatus.Fault);
 
-        Assert.AreEqual(before, rig.Published.Count);
+        Assert.HasCount(before, rig.Published);
     }
 
     [TestMethod]
@@ -357,7 +358,7 @@ public sealed class VentilationUnitTests
         rig.Air(null, OperatingStatus.Offline);
 
         Assert.AreEqual("Manual 45%", rig.Unit.ControlState);
-        Assert.AreEqual(before, rig.Published.Count);
+        Assert.HasCount(before, rig.Published);
     }
 
     [TestMethod]
@@ -404,8 +405,8 @@ public sealed class VentilationUnitTests
         rig.Send("SetSpeed", 45);
 
         Assert.HasCount(2, rig.Published);
-        Assert.IsInstanceOfType<CommandResult>(rig.Published[0]);
-        var telemetry = (TelemetryRecord)rig.Published[1];
+        Assert.IsInstanceOfType<CommandResult>(rig.Published.ElementAt(0));
+        var telemetry = (TelemetryRecord)rig.Published.ElementAt(1);
         Assert.AreEqual("Manual 45%", telemetry.ControlState);
     }
 
@@ -497,7 +498,7 @@ public sealed class VentilationUnitTests
         }));
 
         Assert.AreEqual("Manual 45%", rig.Unit.ControlState);
-        Assert.AreEqual(telemetryBefore + 1, rig.Telemetry.Count());
+        Assert.HasCount(telemetryBefore + 1, rig.Telemetry.ToArray());
         Assert.AreEqual("Manual 45%", rig.Telemetry.Last().ControlState);
         Assert.IsTrue(ContainsMessage(error, "result handler failed"));
     }
@@ -519,7 +520,7 @@ public sealed class VentilationUnitTests
             Payload = 45
         }));
 
-        Assert.AreEqual(resultsBefore + 1, rig.Results.Count());
+        Assert.HasCount(resultsBefore + 1, rig.Results.ToArray());
         Assert.IsTrue(rig.Results.Last().Accepted);
         Assert.IsTrue(ContainsMessage(error, "telemetry handler failed"));
     }
@@ -542,7 +543,7 @@ public sealed class VentilationUnitTests
         }));
 
         Assert.AreEqual("Manual 30%", rig.Unit.ControlState);
-        Assert.AreEqual(telemetryBefore, rig.Telemetry.Count());
+        Assert.HasCount(telemetryBefore, rig.Telemetry.ToArray());
         Assert.IsTrue(ContainsMessage(error, "result handler failed"));
     }
 
@@ -614,7 +615,7 @@ public sealed class VentilationUnitTests
         rig.Send("SetSpeed", 101);
 
         Assert.HasCount(1, rig.Published);
-        Assert.IsInstanceOfType<CommandResult>(rig.Published[0]);
+        Assert.IsInstanceOfType<CommandResult>(rig.Published.ElementAt(0));
     }
 
     [TestMethod]
@@ -746,7 +747,7 @@ public sealed class VentilationUnitTests
         });
         rig.Air(500);
 
-        Assert.AreEqual(before, rig.Published.Count);
+        Assert.HasCount(before, rig.Published);
         Assert.AreEqual("Automatic 80%", rig.Unit.ControlState);
     }
 
@@ -771,6 +772,7 @@ public sealed class VentilationUnitTests
     public void CommandsAndAirQuality_FromSeveralThreads_KeepStateConsistent()
     {
         var rig = AutomaticAt(500);
+        rig.Published.Clear();
 
         Parallel.Invoke(
             () =>
@@ -794,6 +796,9 @@ public sealed class VentilationUnitTests
                     });
                 }
             });
+
+        Assert.HasCount(300, rig.Results.ToArray());
+        Assert.IsTrue(rig.Results.All(result => !result.Accepted));
 
         // Automatic mode never accepts SetSpeed, so the speed must still be 30 or 80.
         Assert.IsTrue(rig.Unit.ControlState is "Automatic 30%" or "Automatic 80%", rig.Unit.ControlState);

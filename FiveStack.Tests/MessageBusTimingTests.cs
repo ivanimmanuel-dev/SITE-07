@@ -142,7 +142,7 @@ public sealed class MessageBusTimingTests
 
         TestContext.WriteLine(Summary("command -> CommandResult", resultMs));
         TestContext.WriteLine(Summary("command -> updated telemetry", telemetryMs));
-        Assert.AreEqual(rounds, resultAt.Count);
+        Assert.HasCount(rounds, resultAt);
         Assert.IsLessThan(CommandRoundTripLimitMs, resultMs.Max());
         Assert.IsLessThan(CommandRoundTripLimitMs, telemetryMs.Max());
     }

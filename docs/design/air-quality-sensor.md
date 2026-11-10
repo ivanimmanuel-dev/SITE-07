@@ -63,14 +63,14 @@ The following test cases define the expected behaviour of AirQualitySensor.
 
 ### AirQualitySensor Interface
 
-The AirQualitySensor component will provide operations to:
+The AirQualitySensor component provides operations to:
 
 - Read and validate incoming air-quality measurements.
 - Report the latest valid reading and operating status.
 - Evaluate local alarm conditions.
 - Identify invalid readings and source faults.
 - Publish telemetry through the shared MessageBus.
-- Reject unsupported control commands because AirQualitySensor is read-only.
+- Remain read-only; SCADAController rejects control commands targeting this sensor.
 
 The shared interfaces and message records are implemented in FiveStack/Devices, FiveStack/Simulation and FiveStack/Messaging.
 

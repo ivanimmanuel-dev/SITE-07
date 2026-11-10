@@ -58,13 +58,13 @@ The suppression agent level is a separate percentage reading from 0% to 100%.
 | Suppression state | Current Disarmed, Armed or Activated state. |
 | Agent level | Latest valid suppression agent percentage. |
 | Command result | Accepted or rejected result, with a reason when rejected. |
-| Activation event | Reports a confirmed activation. |
+| Activation feedback | CommandResult and updated telemetry report confirmed activation. |
 | Local alarm | Reports agent level below the 20% threshold. |
 | Source fault | Reports invalid or unavailable telemetry. |
 
 ### FireSuppression Interface
 
-The FireSuppression component will provide operations to:
+The FireSuppression component provides operations to:
 
 - Read the current suppression state and latest valid agent level.
 - Receive Arm and Activate requests.

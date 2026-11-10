@@ -52,8 +52,8 @@ public class BackupGeneratorTests
             Assert.AreEqual(75.0, readings.Last().Value);
         }
 
-        Assert.AreEqual(2, results.Count);
-        Assert.AreEqual(3, readings.Count);
+        Assert.HasCount(2, results);
+        Assert.HasCount(3, readings);
     }
 
     [TestMethod]
@@ -70,7 +70,7 @@ public class BackupGeneratorTests
         bus.Publish(Command("Start"));
         bus.Publish(Command("Start"));
 
-        Assert.AreEqual(2, results.Count);
+        Assert.HasCount(2, results);
         Assert.IsTrue(results.All(result => result.Accepted));
         Assert.AreEqual("Running", generator.ControlState);
     }

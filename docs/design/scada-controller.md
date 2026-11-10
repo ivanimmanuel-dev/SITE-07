@@ -154,21 +154,17 @@ Run from the solution directory:
 
 dotnet test FiveStack.slnx
 
-Record the actual test summary and attach execution evidence
-during review. Planned tests must not be reported as executed.
+Test results from the initial controller work are recorded below and in [the controller report](../testing/scada-controller-results.md).
 
-## Remaining integration work
+## Integration status
 
-- Agree the shared architecture with the team.
-- Connect MainDashboard to the controller.
-- Add scheduled polling and application lifecycle coordination.
-- Integrate AlarmManager and SQLite logging.
-- Add logging-failure pause/retry and safe shutdown.
-- Validate the combined application on Windows.
-- Complete the Sprint 1 build check and demo rehearsal.
+PrototypeHost connects all nine devices, the shared bus, reader, AlarmManager and controller. PollingLoop provides the terminal prototype's scheduled polling, and the combined flow has been checked on Windows.
 
-Passing component tests does not establish that the complete
-application or Sprint 1 demonstration is ready.
+Remaining work:
+
+- Connect the basic MainDashboard prototype and rehearse the Sprint 1 demonstration.
+- Complete the controller view state and full graphical HMI in Sprint 2.
+- Integrate SQLite logging, write-failure pause/retry and the complete shutdown sequence in Sprint 2.
 
 ## Setup and usage
 
