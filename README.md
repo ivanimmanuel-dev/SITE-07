@@ -14,7 +14,7 @@ dotnet run --project FiveStack
 dotnet test FiveStack.slnx --configuration Release
 ```
 
-Choose **1** to read all devices once or **11** for ten automatic polling cycles. Readings must arrive before commands are accepted. Options **12**, **13** and **14** acknowledge, reset and list retained alarms. See [prototype checks](docs/testing/Prototype-Checks.md) for the full menu and alarm walkthrough.
+Choose **1** to read all devices once or **11** for ten automatic polling cycles. Readings must arrive before commands are accepted. Options **12**, **13** and **14** acknowledge, reset and list retained alarms. See [prototype checks](docs/testing/prototype-checks.md) for the full menu and alarm walkthrough.
 
 ## Repository layout
 
@@ -30,12 +30,12 @@ Choose **1** to read all devices once or **11** for ten automatic polling cycles
 
 ## Documentation
 
-- [Controller, generator and lighting](docs/design/Controller-Design.md)
-- [MessageBus design](docs/design/MessageBus-Design.md) and [usage](docs/implementation/MessageBus-Usage.md)
-- [Simulation input](docs/design/SimulationDataReader-Design.md)
-- [AlarmManager design](docs/design/AlarmManager-Design.md) and [alarm implementation](docs/implementation/AlarmSystem-Implementation.md)
-- [DataLogger design](docs/design/DataLogger-Design.md)
-- [Prototype and test instructions](docs/testing/Prototype-Checks.md)
+- [Controller, generator and lighting](docs/design/scada-controller.md)
+- [MessageBus design](docs/design/message-bus.md) and [usage](docs/implementation/message-bus.md)
+- [Simulation input](docs/design/simulation-data-reader.md)
+- [AlarmManager design](docs/design/alarm-manager.md) and [alarm implementation](docs/implementation/alarm-system.md)
+- [DataLogger design](docs/design/data-logger.md)
+- [Prototype and test instructions](docs/testing/prototype-checks.md)
 
 Device logic is separate from the HMI. Commands and updates use the shared message types; simulated condition values do not overwrite operator settings. Production code and automated tests are C#. The planned common graphical HMI uses WPF on Windows.
 

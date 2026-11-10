@@ -1,8 +1,8 @@
 # MessageBus usage
 
-MessageBus is the one shared channel that carries telemetry, commands, command results and alarm events between SITE-07's modules. Modules subscribe to a message type and the bus calls them whenever one is published. The design and reasons are in [MessageBus design](../design/MessageBus-Design.md). This page is for people using it.
+MessageBus is the one shared channel that carries telemetry, commands, command results and alarm events between SITE-07's modules. Modules subscribe to a message type and the bus calls them whenever one is published. The design and reasons are in [MessageBus design](../design/message-bus.md). This page is for people using it.
 
-The code is in `FiveStack/Messaging`. The tests are in `FiveStack.Tests/MessageBusTests.cs` and `MessageBusTimingTests.cs`, and their results are in [MessageBus results](../testing/MessageBus-Results.md).
+The code is in `FiveStack/Messaging`. The tests are in `FiveStack.Tests/MessageBusTests.cs` and `MessageBusTimingTests.cs`, and their results are in [MessageBus results](../testing/message-bus-results.md).
 
 ## Setup
 

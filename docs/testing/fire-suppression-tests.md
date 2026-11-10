@@ -6,4 +6,4 @@ These are automated module/controller tests. The component implementation and pe
 
 The throwing-result-subscriber regression covers both Arm and Activate. It verifies the accepted correlated result, updated telemetry and device state, and propagation of the original subscriber exception.
 
-Validation: .NET SDK 10.0.403, Release suite: 224 passed, 0 failed, 0 skipped. Saved TRX evidence is in [fire-suppression.trx](fire-suppression.trx).
+Validation: .NET SDK 10.0.403, Release suite: 224 passed, 0 failed, 0 skipped. Saved TRX evidence is in [fire-suppression-results.trx](fire-suppression-results.trx).

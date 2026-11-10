@@ -4,4 +4,4 @@ Poll reads AirQualitySensor.csv through IInputSource and publishes source/identi
 
 Run `dotnet test FiveStack.slnx --configuration Release`. AirQualitySensorTests covers thresholds and invalid/unavailable input; AirQualityVentilationTests verifies the real CSV-to-ventilation bus integration. The component implementation and review are merged. WPF display integration remains pending.
 
-Validation: .NET SDK 10.0.403, Release suite: 224 passed, 0 failed, 0 skipped. Saved TRX evidence is in [air-quality.trx](../testing/air-quality.trx).
+Validation: .NET SDK 10.0.403, Release suite: 224 passed, 0 failed, 0 skipped. Saved TRX evidence is in [air-quality-sensor-results.trx](../testing/air-quality-sensor-results.trx).
