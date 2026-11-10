@@ -1,42 +1,44 @@
 # SITE-07
 
-FiveStack's research-facility SCADA project for CSCN72030.
+SITE-07 is FiveStack's C# SCADA project for CSCN72030. It monitors a simulated research facility, bringing environmental readings, equipment controls and alarms into one application.
 
-The current terminal prototype monitors nine simulated devices and supports six controllable devices through one shared MessageBus. It includes independent CSV replay, manual/automatic ventilation and retained alarms. The WPF HMI and SQLite logging are the next integration work.
+The system has nine devices: temperature, pressure and air-quality sensors, plus a lab door, ventilation unit, backup generator, emergency lighting, fire suppression and alarm system. Each device reads changing conditions from its own CSV file. A shared MessageBus carries readings, commands, results and alarm changes between the modules.
 
-## Build, run and test
+The connected prototype currently runs in a terminal. The WPF dashboard will provide the graphical HMI, and SQLite logging is planned for Sprint 2.
 
-Install the .NET 10 SDK. From the repository root:
+## Running the prototype
+
+Install the **.NET 10 SDK**, then run these commands from the repository root:
 
 ```powershell
 dotnet build FiveStack.slnx --configuration Release
 dotnet run --project FiveStack
+```
+
+Start with **1** to load one set of readings, or **11** to poll automatically for ten cycles. Once a device has reported a valid reading, you can try its controls from the menu.
+
+For the alarm flow, enter **1, 1, 12, 13, 1, 13** in order. This raises alarms, acknowledges them, shows why Reset is blocked while a condition is active, then clears and resets them. Choose **0** to exit.
+
+The [prototype checks](docs/testing/prototype-checks.md) explain the full menu and expected results.
+
+## Running the tests
+
+```powershell
 dotnet test FiveStack.slnx --configuration Release
 ```
 
-Choose **1** to read all devices once or **11** for ten automatic polling cycles. Readings must arrive before commands are accepted. Options **12**, **13** and **14** acknowledge, reset and list retained alarms. See [prototype checks](docs/testing/prototype-checks.md) for the full menu and alarm walkthrough.
+The tests cover device behavior, input validation and replay, message delivery, command routing, ventilation modes and alarm handling. GitHub Actions also builds and tests pull requests and changes pushed to `master`.
 
-## Repository layout
+## Finding your way around
 
-| Folder | Contents |
+| Location | What is there |
 |---|---|
-| `FiveStack/` | Application code |
+| `FiveStack/` | Application code, grouped into devices, messaging, simulation, alarms and controllers |
 | `FiveStack.Tests/` | Automated component and integration tests |
-| `FiveStack/SimulationData/` | Nine CSV files copied beside the executable during build |
-| `docs/design/` | Class designs, shared contracts and planned lifecycle |
-| `docs/implementation/` | Module behavior and usage notes |
-| `docs/testing/` | Manual checks, test reports and saved test evidence |
+| `FiveStack/SimulationData/` | CSV inputs, copied beside the executable when the application builds |
+| [docs/design](docs/design/) | Module designs and shared interfaces |
+| [docs/implementation](docs/implementation/) | Notes on using and connecting the implemented modules |
+| [docs/testing](docs/testing/) | Test instructions, reports and saved results |
 | `.github/workflows/` | Build and test workflow |
 
-## Documentation
-
-- [Controller, generator and lighting](docs/design/scada-controller.md)
-- [MessageBus design](docs/design/message-bus.md) and [usage](docs/implementation/message-bus.md)
-- [Simulation input](docs/design/simulation-data-reader.md)
-- [AlarmManager design](docs/design/alarm-manager.md) and [alarm implementation](docs/implementation/alarm-system.md)
-- [DataLogger design](docs/design/data-logger.md)
-- [Prototype and test instructions](docs/testing/prototype-checks.md)
-
-Device logic is separate from the HMI. Commands and updates use the shared message types; simulated condition values do not overwrite operator settings. Production code and automated tests are C#. The planned common graphical HMI uses WPF on Windows.
-
-GitHub Actions builds and tests pull requests and pushes to `master`. Work is reviewed through pull requests before merging.
+For the shared parts of the application, start with the [controller notes](docs/design/scada-controller.md), [MessageBus usage](docs/implementation/message-bus.md), [simulation reader](docs/design/simulation-data-reader.md) and [alarm implementation](docs/implementation/alarm-system.md). The [DataLogger design](docs/design/data-logger.md) describes the planned SQLite storage and recovery behavior.
