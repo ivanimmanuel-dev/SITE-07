@@ -1,3 +1,4 @@
+using FiveStack.Alarms;
 using FiveStack.Devices;
 using FiveStack.Messaging;
 using FiveStack.Simulation;
@@ -16,9 +17,10 @@ public sealed class Sprint1Host : IDisposable
     public Sprint1Host(string? simulationDataDirectory = null)
     {
         _input = new SimulationDataReader(simulationDataDirectory);
+        AlarmManager = new AlarmManager(_bus);
 
         // AirQualitySensor comes before VentilationUnit so Automatic mode sees each new
-        // reading in the same cycle. AlarmSystem is not built yet, so eight devices run.
+        // reading in the same cycle. AlarmSystem runs last to report the resulting summary.
         _devices =
         [
             new TemperatureSensor(_input, _bus),
@@ -28,13 +30,16 @@ public sealed class Sprint1Host : IDisposable
             new VentilationUnit(_input, _bus),
             new BackupGenerator(_input, _bus),
             new EmergencyLighting(_input, _bus),
-            new FireSuppression(_input, _bus)
+            new FireSuppression(_input, _bus),
+            new AlarmSystem(_input, _bus, AlarmManager)
         ];
 
         Controller = new SCADAController(_bus, _devices);
     }
 
     public SCADAController Controller { get; }
+
+    public AlarmManager AlarmManager { get; }
 
     public IReadOnlyList<IMonitoredDevice> Devices => _devices;
 
@@ -45,6 +50,7 @@ public sealed class Sprint1Host : IDisposable
         {
             (_devices[i] as IDisposable)?.Dispose();
         }
+        AlarmManager.Dispose();
         _input.Dispose();
         _bus.Dispose();
     }

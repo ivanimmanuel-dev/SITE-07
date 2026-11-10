@@ -2,7 +2,7 @@
 using FiveStack.Controllers;
 using FiveStack.Devices;
 
-// One shared bus, the reader, eight devices and the controller, created in startup order.
+// One shared bus, the reader, nine devices and the controller, created in startup order.
 using var host = new Sprint1Host();
 var controller = host.Controller;
 
@@ -40,7 +40,7 @@ Console.WriteLine("Readings must arrive before a device accepts commands.");
 while (true)
 {
     Console.WriteLine();
-    Console.WriteLine("1 - Read next samples from all eight devices");
+    Console.WriteLine("1 - Read next samples from all nine devices");
     Console.WriteLine("2 - Start generator");
     Console.WriteLine("3 - Stop generator");
     Console.WriteLine("4 - Turn emergency lighting On");
@@ -51,6 +51,9 @@ while (true)
     Console.WriteLine("9 - Lock the lab door");
     Console.WriteLine("10 - Unlock the lab door");
     Console.WriteLine("11 - Poll once per second for 10 seconds");
+    Console.WriteLine("12 - Acknowledge retained alarms");
+    Console.WriteLine("13 - Reset cleared and acknowledged alarms");
+    Console.WriteLine("14 - Show retained alarms");
     Console.WriteLine("0 - Exit");
     Console.Write("Choose: ");
 
@@ -105,6 +108,14 @@ while (true)
                     cycles: 10,
                     onError: failure => Console.WriteLine($"[ERROR] {failure.Message}"));
                 break;
+            case "12":
+                controller.SendCommand(AlarmSystem.Id, "Acknowledge");
+                break;
+            case "13":
+                controller.SendCommand(AlarmSystem.Id, "Reset");
+                break;
+            case "14":
+                break;
             default:
                 Console.WriteLine("Choose an option from the menu.");
                 break;
@@ -116,6 +127,33 @@ while (true)
         {
             Console.WriteLine($"[ERROR] {failure.Message}");
         }
+    }
+
+    if (choice.Trim() is "1" or "11" or "12" or "13" or "14")
+    {
+        ShowAlarms();
+    }
+}
+
+void ShowAlarms()
+{
+    Console.WriteLine($"[ALARMS] {host.AlarmManager.Summary}");
+    var alarms = host.AlarmManager.GetAlarms();
+    if (alarms.Count == 0)
+    {
+        Console.WriteLine("  No retained alarms.");
+        return;
+    }
+
+    foreach (var alarm in alarms.OrderBy(a => a.DeviceId).ThenBy(a => a.ConditionId))
+    {
+        string value = alarm.Value?.ToString("0.##", CultureInfo.InvariantCulture) ?? "Unavailable";
+        Console.WriteLine(
+            $"  {alarm.DeviceId} / {alarm.ConditionId}" +
+            $" | {(alarm.ConditionActive ? "Active" : "Cleared")}" +
+            $" | {(alarm.Acknowledged ? "Acknowledged" : "Not acknowledged")}" +
+            $" | Recorded value: {value} {alarm.Unit}" +
+            $" | Recorded at: {alarm.TimestampUtc:O}");
     }
 }
 

@@ -1,10 +1,11 @@
+using FiveStack.Alarms;
 using FiveStack.Controllers;
 using FiveStack.Devices;
 using FiveStack.Messaging;
 
 namespace FiveStack.Tests;
 
-// Runs the whole Sprint 1 prototype (bus, reader, eight devices, controller) on the CSV
+// Runs the whole Sprint 1 prototype (bus, reader, nine devices, controller) on the CSV
 // files that ship with the application, the way the first flow in issue #13 describes.
 [TestClass]
 public sealed class Sprint1IntegrationTests
@@ -12,7 +13,7 @@ public sealed class Sprint1IntegrationTests
     private static readonly string[] DeviceIds =
     [
         "TemperatureSensor", "PressureSensor", "AirQualitySensor", "LabDoor",
-        "VentilationUnit", "BackupGenerator", "EmergencyLighting", "FireSuppression"
+        "VentilationUnit", "BackupGenerator", "EmergencyLighting", "FireSuppression", "AlarmSystem"
     ];
 
     private sealed class Capture
@@ -30,7 +31,7 @@ public sealed class Sprint1IntegrationTests
     }
 
     [TestMethod]
-    public void Startup_BuildsEightDevicesOnOneBus()
+    public void Startup_BuildsNineDevicesOnOneBus()
     {
         using var host = new Sprint1Host();
 
@@ -184,7 +185,7 @@ public sealed class Sprint1IntegrationTests
             host.Controller.PollOnce();
 
             Assert.AreEqual(OperatingStatus.Fault, capture.For("LabDoor").Single().OperatingStatus);
-            Assert.AreEqual(7, capture.Telemetry.Count(t => t.OperatingStatus == OperatingStatus.Online));
+            Assert.AreEqual(8, capture.Telemetry.Count(t => t.OperatingStatus == OperatingStatus.Online));
             Assert.IsFalse(CommandAccepted(host, "LabDoor", "Unlock", null));
         }
         finally
@@ -204,6 +205,8 @@ public sealed class Sprint1IntegrationTests
         host.Dispose();
 
         Assert.Throws<ObjectDisposedException>(() => controller.PollOnce());
+        Assert.Throws<ObjectDisposedException>(() => host.AlarmManager.Acknowledge());
+        Assert.Throws<ObjectDisposedException>(() => host.AlarmManager.Reset());
     }
 
     [TestMethod]
@@ -218,7 +221,58 @@ public sealed class Sprint1IntegrationTests
         CollectionAssert.AreEqual(new double?[] { 24, 31, 26, 24 }, capture.For("TemperatureSensor").Select(t => t.Value).ToArray());
     }
 
-    private static bool CommandAccepted(Sprint1Host host, string device, string action, object? payload)
+    [TestMethod]
+    public void RetainedAlarms_FollowAcknowledgeClearAndResetThroughTheController()
+    {
+        using var host = new Sprint1Host();
+        host.Controller.PollOnce();
+        Assert.AreEqual(AlarmSummary.Normal, host.AlarmManager.Summary);
+        Assert.IsEmpty(host.AlarmManager.GetAlarms());
+
+        host.Controller.PollOnce(); // All nine shipped files now contain an abnormal reading.
+        Assert.AreEqual(AlarmSummary.Active, host.AlarmManager.Summary);
+        CollectionAssert.AreEquivalent(DeviceIds,
+            host.AlarmManager.GetAlarms().Select(a => a.DeviceId).ToArray());
+        Assert.AreEqual("Active", host.Controller.GetLatestTelemetry(AlarmSystem.Id)!.ControlState);
+
+        Assert.IsTrue(CommandAccepted(host, AlarmSystem.Id, "Acknowledge"));
+        Assert.AreEqual(AlarmSummary.Acknowledged, host.AlarmManager.Summary);
+        Assert.IsTrue(host.AlarmManager.GetAlarms().All(a => a.Acknowledged && a.ConditionActive));
+        Assert.IsFalse(CommandAccepted(host, AlarmSystem.Id, "Reset"));
+        Assert.AreEqual("Acknowledged", host.Controller.GetLatestTelemetry(AlarmSystem.Id)!.ControlState);
+
+        host.Controller.PollOnce(); // Sources recover; their records remain until Reset.
+        Assert.AreEqual(AlarmSummary.Cleared, host.AlarmManager.Summary);
+        Assert.HasCount(9, host.AlarmManager.GetAlarms());
+        Assert.AreEqual("Cleared", host.Controller.GetLatestTelemetry(AlarmSystem.Id)!.ControlState);
+        Assert.IsTrue(CommandAccepted(host, AlarmSystem.Id, "Reset"));
+        Assert.AreEqual(AlarmSummary.Normal, host.AlarmManager.Summary);
+        Assert.IsEmpty(host.AlarmManager.GetAlarms());
+        Assert.AreEqual("Normal", host.Controller.GetLatestTelemetry(AlarmSystem.Id)!.ControlState);
+    }
+
+    [TestMethod]
+    public void AlarmCommands_BeforeFirstReadingAreRejected()
+    {
+        using var host = new Sprint1Host();
+        Assert.IsFalse(CommandAccepted(host, AlarmSystem.Id, "Acknowledge"));
+        Assert.IsFalse(CommandAccepted(host, AlarmSystem.Id, "Reset"));
+    }
+
+    [TestMethod]
+    public void RecoveryWithoutAcknowledgement_KeepsAlarmsActiveAndBlocksReset()
+    {
+        using var host = new Sprint1Host();
+        for (int i = 0; i < 3; i++) host.Controller.PollOnce();
+        Assert.AreEqual(AlarmSummary.Active, host.AlarmManager.Summary);
+        Assert.IsTrue(host.AlarmManager.GetAlarms().All(a => !a.ConditionActive && !a.Acknowledged));
+        Assert.IsFalse(CommandAccepted(host, AlarmSystem.Id, "Reset"));
+        Assert.IsTrue(CommandAccepted(host, AlarmSystem.Id, "Acknowledge"));
+        Assert.AreEqual(AlarmSummary.Cleared, host.AlarmManager.Summary);
+        Assert.IsTrue(CommandAccepted(host, AlarmSystem.Id, "Reset"));
+    }
+
+    private static bool CommandAccepted(Sprint1Host host, string device, string action, object? payload = null)
     {
         var results = new List<CommandResult>();
         host.Controller.CommandCompleted += results.Add;
