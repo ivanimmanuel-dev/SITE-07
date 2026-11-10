@@ -1,9 +1,9 @@
-﻿using System.Globalization;
+using System.Globalization;
 using FiveStack.Controllers;
 using FiveStack.Devices;
 
 // One shared bus, the reader, nine devices and the controller, created in startup order.
-using var host = new Sprint1Host();
+using var host = new PrototypeHost();
 var controller = host.Controller;
 
 controller.TelemetryReceived += record =>

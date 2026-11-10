@@ -8,13 +8,13 @@ namespace FiveStack.Controllers;
 // Startup for the Sprint 1 prototype (REQ-FUN-022): one shared bus, the input reader, every
 // device built with them, and the controller that polls the devices. Disposing it releases
 // everything in the reverse order, so subscriptions and files close before the bus does.
-public sealed class Sprint1Host : IDisposable
+public sealed class PrototypeHost : IDisposable
 {
     private readonly MessageBus _bus = new();
     private readonly SimulationDataReader _input;
     private readonly IMonitoredDevice[] _devices;
 
-    public Sprint1Host(string? simulationDataDirectory = null)
+    public PrototypeHost(string? simulationDataDirectory = null)
     {
         _input = new SimulationDataReader(simulationDataDirectory);
         AlarmManager = new AlarmManager(_bus);

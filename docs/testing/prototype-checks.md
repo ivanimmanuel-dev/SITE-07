@@ -25,7 +25,7 @@ Choose 1 or 11 first. A device rejects commands until it has a reading.
 
 Expected first checks: temperature repeats 24, 31, 26 and raises its alarm only at 31. Pressure repeats 105, 94, 105 kPa and alarms at 94. Air quality repeats 900, 1001, 900 ppm and alarms at 1001. The door, ventilation, generator, lighting and suppression health values repeat 100, 19, 100 percent and alarm at 19. Unlock and Lock on the door are each accepted and keep their setting while the health rows repeat.
 
-The same flow is tested automatically in `Sprint1IntegrationTests` and `PollingLoopTests`.
+The same flow is tested automatically in `PrototypeIntegrationTests` and `PollingLoopTests`.
 
 To check alarms, choose 1 twice: the second rows raise source alarms and the summary becomes Active. Choose 12 to acknowledge them, then 13 to see Reset rejected while conditions are active. Choose 1 again to read the normal third rows: the retained alarms become Cleared. Choose 13 to reset them and return to Normal. The alarm list is shown after polling and alarm actions. These are terminal checks; WPF display checks remain separate.
 
