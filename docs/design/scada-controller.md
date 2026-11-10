@@ -1,8 +1,7 @@
 # Sprint 1 — Controller, Generator and Lighting
 
 Owner: Mauricio Ardon Hernandez
-Status: Implementation prepared for team review.
-Shared architecture decisions remain subject to team agreement.
+Status: Sprint 1 component implementation and peer review are merged. Full controller lifecycle and WPF integration remain planned.
 
 ## Scope
 
@@ -16,7 +15,7 @@ It uses the existing messaging, device and input contracts without
 modifying their interfaces.
 
 Related tasks: T03, T08, T11, T12, T22, T26, T30 and T42.
-This document does not claim that every related task is complete.
+The lifecycle section below lists the remaining integration work.
 
 ## Shared contracts and responsibilities — T03
 
@@ -155,21 +154,17 @@ Run from the solution directory:
 
 dotnet test FiveStack.slnx
 
-Record the actual test summary and attach execution evidence
-during review. Planned tests must not be reported as executed.
+Test results from the initial controller work are recorded below and in [the controller report](../testing/scada-controller-results.md).
 
-## Remaining integration work
+## Integration status
 
-- Agree the shared architecture with the team.
-- Connect MainDashboard to the controller.
-- Add scheduled polling and application lifecycle coordination.
-- Integrate AlarmManager and SQLite logging.
-- Add logging-failure pause/retry and safe shutdown.
-- Validate the combined application on Windows.
-- Complete the Sprint 1 build check and demo rehearsal.
+PrototypeHost connects all nine devices, the shared bus, reader, AlarmManager and controller. PollingLoop provides the terminal prototype's scheduled polling, and the combined flow has been checked on Windows.
 
-Passing component tests does not establish that the complete
-application or Sprint 1 demonstration is ready.
+Remaining work:
+
+- Connect the basic MainDashboard prototype and rehearse the Sprint 1 demonstration.
+- Complete the controller view state and full graphical HMI in Sprint 2.
+- Integrate SQLite logging, write-failure pause/retry and the complete shutdown sequence in Sprint 2.
 
 ## Setup and usage
 
@@ -248,7 +243,7 @@ FiveStack.Messaging and FiveStack.Simulation namespaces.
 simulationDirectory must point to the folder containing the CSV files.
 
 PollOnce reads one sample per registered device. It does not start
-a timer. Scheduled polling and dashboard integration remain pending.
+a timer. PollingLoop now schedules the terminal prototype; WPF dashboard integration remains pending.
 
 ### Test results
 
@@ -266,7 +261,7 @@ Windows dashboard demonstration.
 
 ## T08 — Proposed full controller lifecycle
 
-Status: Design proposal for team review.
+Status: Planned full application lifecycle; not implemented yet.
 The current controller implements only the initial device flow.
 The lifecycle below is planned, not implemented or tested yet.
 

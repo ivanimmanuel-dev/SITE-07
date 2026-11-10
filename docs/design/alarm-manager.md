@@ -8,7 +8,7 @@ Subscribe to TelemetryRecord on the shared MessageBus. Track the latest input st
 
 Keep alarms by DeviceId and ConditionId. Use separate condition IDs for a device's reading alarm and input fault, so a bad reading cannot overwrite another retained condition.
 
-Each retained alarm includes its source, condition, active/cleared state and acknowledgement state. Keep the triggering reading, unit and timestamp for the HMI to explain the alarm. The exact shared types and method signatures need agreement in T03.
+Each retained alarm includes its source, condition, active/cleared state and acknowledgement state. Keep the triggering reading, unit and timestamp for the HMI to explain the alarm. The shared types are implemented in FiveStack/Alarms and FiveStack/Messaging.
 
 | Device update | What happens |
 |---|---|

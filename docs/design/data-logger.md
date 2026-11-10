@@ -2,7 +2,7 @@
 
 **Project:** FiveStack — SITE-07  
 **Task:** T17 — DataLogger Research and Design  
-**Status:** Draft — pending T03 and T04 interface review
+**Status:** Design reviewed; SQLite implementation is scheduled for Sprint 2.
 
 ## 1. Test Cases
 
@@ -83,7 +83,7 @@ The DataLogger component will provide operations to:
 - Retain and retry pending messages.
 - Complete pending writes during shutdown.
 
-Final C# interface signatures and shared message types will be aligned with T03 and T04.
+The shared message records are implemented in FiveStack/Messaging. The logger-specific interface will be added with the SQLite implementation.
 
 ## 4. Message-Persistence and Logging Requirements
 
@@ -113,6 +113,6 @@ Final C# interface signatures and shared message types will be aligned with T03 
 - **T03:** Shared architecture, interfaces and message definitions.
 - **T04:** MessageBus design, subscriptions and routing.
 
-**Status:** Design draft prepared for team review. Test cases are planned, not executed.
+The cases above describe the design. Execution results are recorded separately in the testing notes.
 
 **SRS References:** REQ-FUN-019, REQ-FUN-020, REQ-FUN-021, REQ-INT-005, REQ-NFR-006, REQ-NFR-009.

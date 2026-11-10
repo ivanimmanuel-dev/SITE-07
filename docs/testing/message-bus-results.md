@@ -67,4 +67,4 @@ The full requirement still needs an end-to-end measurement. These numbers stop a
 ## Not covered by these results
 
 - Integration with SCADAController startup and shutdown order (REQ-FUN-022 and 023), which needs the full application.
-- Peer review of this document and of the tests.
+- Complete WPF and SQLite integration.

@@ -1,6 +1,6 @@
 namespace FiveStack.Devices;
 
-// Proposed shared contract for the six controllable devices. T03 will confirm it.
+// Shared contract for the six controllable devices.
 // Commands reach a device as ControlCommand messages on the bus, and it answers with a
 // CommandResult, so the interface only adds the current setting. Disposing releases
 // the device's bus subscriptions.

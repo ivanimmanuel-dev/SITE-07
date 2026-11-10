@@ -2,7 +2,7 @@ using FiveStack.Messaging;
 
 namespace FiveStack.Devices;
 
-// Proposed shared contract for every device. T03 will confirm it.
+// Shared monitoring contract for every device.
 public interface IMonitoredDevice
 {
     string DeviceId { get; }

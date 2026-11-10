@@ -7,7 +7,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 namespace FiveStack.Tests;
 
 [TestClass]
-public class ReviewFailureHandlingTests
+public class FailureHandlingTests
 {
     [TestMethod]
     public void GeneratorPublishesTelemetryWhenResultSubscriberThrows()

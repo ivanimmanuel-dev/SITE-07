@@ -25,13 +25,13 @@ For the six controllable devices, the file supplies condition readings such as f
 
 ## Reader operations
 
-Use the SRS's IInputSource contract for device input. The proposed operations are:
+Use the SRS's IInputSource contract for device input. Its operations are:
 
 - ReadNext(deviceId) returns the next sample for that device.
 - Reset() closes open files and returns every device to its first data row.
 - Dispose() releases the input files during shutdown.
 
-A result includes DeviceId, nullable Value, Unit, OperatingStatus, TimestampUtc and a fault description when needed. T03 will settle the exact shared types and signatures.
+A result includes DeviceId, nullable Value, Unit, OperatingStatus, TimestampUtc and a fault description when needed. The shared input types are implemented in FiveStack/Simulation.
 
 ## Reading and faults
 
@@ -81,4 +81,4 @@ using IInputSource input = new SimulationDataReader();
 InputSample sample = input.ReadNext("TemperatureSensor");
 ```
 
-The default folder is SimulationData beside the executable. The nine example CSV files are copied there when building. Pass a different directory to the constructor for test scenarios. The controller schedules reads once per second and pauses them during logging faults. Device classes handle stale display, local alarms and control settings.
+The default folder is SimulationData beside the executable. The nine example CSV files are copied there when building. Pass a different directory to the constructor for test scenarios. PollingLoop schedules the prototype reads once per second. Pausing during logging faults remains part of the planned controller/logger integration. Device classes handle stale display, local alarms and control settings.

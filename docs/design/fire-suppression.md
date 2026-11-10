@@ -2,7 +2,7 @@
 
 **Project:** FiveStack — SITE-07  
 **Component:** FireSuppression  
-**Status:** Draft — pending T03 and T04 interface review
+**Status:** Design reviewed; shared interfaces are implemented.
 
 ## 1. Test Cases
 
@@ -58,13 +58,13 @@ The suppression agent level is a separate percentage reading from 0% to 100%.
 | Suppression state | Current Disarmed, Armed or Activated state. |
 | Agent level | Latest valid suppression agent percentage. |
 | Command result | Accepted or rejected result, with a reason when rejected. |
-| Activation event | Reports a confirmed activation. |
+| Activation feedback | CommandResult and updated telemetry report confirmed activation. |
 | Local alarm | Reports agent level below the 20% threshold. |
 | Source fault | Reports invalid or unavailable telemetry. |
 
 ### FireSuppression Interface
 
-The FireSuppression component will provide operations to:
+The FireSuppression component provides operations to:
 
 - Read the current suppression state and latest valid agent level.
 - Receive Arm and Activate requests.
@@ -73,7 +73,7 @@ The FireSuppression component will provide operations to:
 - Process incoming agent-level readings independently of control state.
 - Report command results, alarms and source faults through the shared messaging system.
 
-Final C# interface signatures and shared message types will be aligned with T03 and T04.
+The shared interfaces and message records are implemented in FiveStack/Devices, FiveStack/Simulation and FiveStack/Messaging.
 
 ## 4. Suppression States and Activation-Confirmation Requirements
 
@@ -92,4 +92,4 @@ Final C# interface signatures and shared message types will be aligned with T03 
 - **T03:** Shared device interfaces and message formats.
 - **T04:** MessageBus design and routing.
 
-**Status:** Design draft prepared for team review. Test cases are planned, not executed.
+The cases above describe the design. Execution results are recorded separately in the testing notes.

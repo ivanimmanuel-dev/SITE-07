@@ -29,7 +29,7 @@ For commands and results, DeviceId is the target. A result repeats its command's
 
 ## Interface
 
-Proposed signatures, for T03 review:
+Implemented signatures:
 
 ```csharp
 public interface IMessageBus
@@ -49,12 +49,12 @@ public interface IMessageBus
 - Publishing with no subscribers does nothing.
 - After a handle is disposed, its handler receives no later publications.
 - The bus works from a copy of the subscriber list taken when Publish starts. A handler can subscribe or unsubscribe while a publication is in progress without breaking it. The change applies from the next publication. A handler removed during a publication may still receive that one.
-- Polling runs off the WPF UI thread, so Publish and Subscribe are safe to call from different threads. Handlers run on the publishing thread. SCADAController moves view updates to the UI thread.
+- Polling runs off the WPF UI thread, so Publish and Subscribe are safe to call from different threads. Handlers run on the publishing thread. The WPF integration must move presentation updates to the UI thread.
 - A handler that throws does not stop the others. The remaining handlers still run, then Publish throws an AggregateException with the errors.
 - A null message or handler throws ArgumentNullException.
 - Dispose on the bus is for shutdown. It stops new publications and waits for deliveries already in progress to finish. Subscriptions are removed once nothing is delivering, so a handler in an in-progress delivery can still publish to them. A handler that disposes the bus does not wait for itself; the delivery that finishes last removes the subscriptions. Delivery tracking belongs to each bus, so being inside one bus's handler never affects another bus. Publish or Subscribe from outside a delivery after Dispose starts throws ObjectDisposedException.
 
-The SRS does not say how a failing handler should be handled, so that rule needs team agreement.
+The implemented handler-failure behavior is covered by MessageBusTests.
 
 ## Tests to run
 
