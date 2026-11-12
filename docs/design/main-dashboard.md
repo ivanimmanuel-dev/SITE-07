@@ -1,4 +1,4 @@
-﻿# FiveStack MainDashboard — WPF HMI Design
+# FiveStack MainDashboard — WPF HMI Design
 
 ## 1. Purpose
 
@@ -60,7 +60,7 @@ The MainDashboard will use WPF XAML for its graphical interface and C# for appli
 
 ## 8. HMI Wireframe
 
-![MainDashboard Wireframe](MainDashboard-Wireframe.png)
+![MainDashboard Wireframe](main-dashboard-wireframe.png)
 
 The dashboard layout includes:
 - Device cards for readings and operating status.

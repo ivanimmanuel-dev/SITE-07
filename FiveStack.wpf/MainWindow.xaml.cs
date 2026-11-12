@@ -1,5 +1,6 @@
-﻿
+
 using System;
+using System.ComponentModel;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -17,7 +18,7 @@ namespace FiveStack.wpf
         private readonly SemaphoreSlim _readerGate = new(1, 1);
 
         private bool _closing;
-        private int _operationsInProgress;
+        private bool _readyToClose;
 
         public MainWindow(
             SCADAController controller,
@@ -35,7 +36,7 @@ namespace FiveStack.wpf
             };
 
             _simulationTimer.Tick += SimulationTimer_Tick;
-            Closed += MainWindow_Closed;
+            Closing += MainWindow_Closing;
         }
 
         private async Task PollAsync()
@@ -48,8 +49,6 @@ namespace FiveStack.wpf
             if (!await _readerGate.WaitAsync(0))
                 return;
 
-            Interlocked.Increment(ref _operationsInProgress);
-
             try
             {
                 if (!_closing)
@@ -58,7 +57,6 @@ namespace FiveStack.wpf
             finally
             {
                 _readerGate.Release();
-                Interlocked.Decrement(ref _operationsInProgress);
             }
         }
 
@@ -68,7 +66,6 @@ namespace FiveStack.wpf
                 return;
 
             await _readerGate.WaitAsync();
-            Interlocked.Increment(ref _operationsInProgress);
 
             try
             {
@@ -78,7 +75,6 @@ namespace FiveStack.wpf
             finally
             {
                 _readerGate.Release();
-                Interlocked.Decrement(ref _operationsInProgress);
             }
         }
 
@@ -149,23 +145,35 @@ namespace FiveStack.wpf
             _viewModel.SendDoorCommand("Unlock");
         }
 
-        private async void MainWindow_Closed(
-            object? sender, EventArgs e)
+        private async void MainWindow_Closing(object? sender, CancelEventArgs e)
         {
+            if (_readyToClose)
+                return;
+
+            e.Cancel = true;
+            if (_closing)
+                return;
+
             _closing = true;
+            IsEnabled = false;
             _simulationTimer.Stop();
             _simulationTimer.Tick -= SimulationTimer_Tick;
 
+            // Let the first Closing event return before asking WPF to close again.
+            await Dispatcher.Yield(DispatcherPriority.Background);
             await _readerGate.WaitAsync();
 
             try
             {
                 _viewModel.Dispose();
+                _readyToClose = true;
             }
             finally
             {
                 _readerGate.Release();
             }
+
+            Close();
         }
     }
 }
