@@ -1,5 +1,7 @@
 ﻿
 using System;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Threading;
 using FiveStack.Controllers;
@@ -12,6 +14,10 @@ namespace FiveStack.wpf
         private readonly MainDashboardViewModel _viewModel;
         private readonly SimulationDataReader _simulation;
         private readonly DispatcherTimer _simulationTimer;
+        private readonly SemaphoreSlim _readerGate = new(1, 1);
+
+        private bool _closing;
+        private int _operationsInProgress;
 
         public MainWindow(
             SCADAController controller,
@@ -20,7 +26,6 @@ namespace FiveStack.wpf
             InitializeComponent();
 
             _simulation = simulation;
-
             _viewModel = new MainDashboardViewModel(controller);
             DataContext = _viewModel;
 
@@ -30,101 +35,137 @@ namespace FiveStack.wpf
             };
 
             _simulationTimer.Tick += SimulationTimer_Tick;
-
             Closed += MainWindow_Closed;
         }
 
-        // Automatically advances CSV readings every second.
-        private void SimulationTimer_Tick(
-            object? sender,
-            EventArgs e)
+        private async Task PollAsync()
         {
-            _viewModel.Refresh();
+            if (_closing)
+                return;
+
+            // Skip an overlapping timer tick rather than queueing
+            // multiple readings.
+            if (!await _readerGate.WaitAsync(0))
+                return;
+
+            Interlocked.Increment(ref _operationsInProgress);
+
+            try
+            {
+                if (!_closing)
+                    await Task.Run(() => _viewModel.Refresh());
+            }
+            finally
+            {
+                _readerGate.Release();
+                Interlocked.Decrement(ref _operationsInProgress);
+            }
         }
 
-        // Starts automatic simulation.
-        private void StartSimulation_Click(
-            object sender,
-            RoutedEventArgs e)
+        private async Task ResetAsync()
         {
-            if (_simulationTimer.IsEnabled)
+            if (_closing)
+                return;
+
+            await _readerGate.WaitAsync();
+            Interlocked.Increment(ref _operationsInProgress);
+
+            try
+            {
+                if (!_closing)
+                    await Task.Run(() => _simulation.Reset());
+            }
+            finally
+            {
+                _readerGate.Release();
+                Interlocked.Decrement(ref _operationsInProgress);
+            }
+        }
+
+        private async void SimulationTimer_Tick(
+            object? sender, EventArgs e)
+        {
+            await PollAsync();
+        }
+
+        private async void StartSimulation_Click(
+            object sender, RoutedEventArgs e)
+        {
+            if (_simulationTimer.IsEnabled || _closing)
                 return;
 
             _simulationTimer.Start();
-
             _viewModel.SimulationStatus = "Simulation running";
 
-            _viewModel.Refresh();
+            await PollAsync();
         }
 
-        // Stops automatic simulation.
         private void StopSimulation_Click(
-            object sender,
-            RoutedEventArgs e)
+            object sender, RoutedEventArgs e)
         {
             _simulationTimer.Stop();
-
             _viewModel.SimulationStatus = "Simulation stopped";
         }
 
-        // Advances one reading from the CSV.
-        private void StepSimulation_Click(
-            object sender,
-            RoutedEventArgs e)
+        private async void StepSimulation_Click(
+            object sender, RoutedEventArgs e)
         {
             _simulationTimer.Stop();
+            _viewModel.SimulationStatus = "Stepping simulation";
 
-            _viewModel.SimulationStatus =
-                "Simulation paused - stepped once";
+            await PollAsync();
 
-            _viewModel.Refresh();
+            if (!_closing)
+                _viewModel.SimulationStatus = "Simulation paused";
         }
 
-        // Resets CSV playback to the beginning.
-        private void ResetSimulation_Click(
-            object sender,
-            RoutedEventArgs e)
+        private async void ResetSimulation_Click(
+            object sender, RoutedEventArgs e)
         {
             _simulationTimer.Stop();
+            _viewModel.SimulationStatus = "Resetting simulation";
 
-            _simulation.Reset();
+            await ResetAsync();
 
-            _viewModel.SimulationStatus = "Simulation reset";
+            if (!_closing)
+                _viewModel.SimulationStatus = "Simulation reset";
         }
 
-        // Manually refreshes device readings.
-        private void Refresh_Click(
-            object sender,
-            RoutedEventArgs e)
+        private async void Refresh_Click(
+            object sender, RoutedEventArgs e)
         {
-            _viewModel.Refresh();
+            await PollAsync();
         }
 
-        // Sends a lock command to LabDoor.
         private void LockDoor_Click(
-            object sender,
-            RoutedEventArgs e)
+            object sender, RoutedEventArgs e)
         {
             _viewModel.SendDoorCommand("Lock");
         }
 
-        // Sends an unlock command to LabDoor.
         private void UnlockDoor_Click(
-            object sender,
-            RoutedEventArgs e)
+            object sender, RoutedEventArgs e)
         {
             _viewModel.SendDoorCommand("Unlock");
         }
 
-        // Cleans up when the HMI closes.
-        private void MainWindow_Closed(
-            object? sender,
-            EventArgs e)
+        private async void MainWindow_Closed(
+            object? sender, EventArgs e)
         {
+            _closing = true;
             _simulationTimer.Stop();
             _simulationTimer.Tick -= SimulationTimer_Tick;
 
-            _viewModel.Dispose();
+            await _readerGate.WaitAsync();
+
+            try
+            {
+                _viewModel.Dispose();
+            }
+            finally
+            {
+                _readerGate.Release();
+            }
         }
     }
 }
