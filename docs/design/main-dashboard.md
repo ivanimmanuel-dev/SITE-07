@@ -72,3 +72,5 @@ The dashboard layout includes:
 All readings and statuses in the wireframe are
 illustrative and will be populated using
 SCADAController telemetry during implementation.
+
+The wireframe shows the planned nine-device dashboard. The Sprint 1 WPF prototype connects LabDoor and TemperatureSensor.
