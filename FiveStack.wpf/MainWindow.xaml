@@ -1,0 +1,429 @@
+﻿<Window x:Class="FiveStack.wpf.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="FiveStack SCADA | Main Dashboard"
+        Width="1440"
+        Height="900"
+        MinWidth="1050"
+        MinHeight="700"
+        Background="#0B1220"
+        WindowStartupLocation="CenterScreen">
+
+    <Window.Resources>
+        <SolidColorBrush x:Key="PanelBrush" Color="#14243B"/>
+
+        <Style x:Key="PanelStyle" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource PanelBrush}"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Padding" Value="18"/>
+        </Style>
+
+        <Style x:Key="HeadingStyle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontSize" Value="17"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+
+        <Style x:Key="ActionButton" TargetType="Button">
+            <Setter Property="Background" Value="#2563EB"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="15,10"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Margin" Value="0,0,10,0"/>
+        </Style>
+
+        <Style TargetType="DataGrid">
+            <Setter Property="Background" Value="#172337"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="RowBackground" Value="#172337"/>
+            <Setter Property="AlternatingRowBackground" Value="#20314A"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="HorizontalGridLinesBrush" Value="#334155"/>
+            <Setter Property="VerticalGridLinesBrush" Value="#334155"/>
+            <Setter Property="RowHeight" Value="40"/>
+        </Style>
+
+        <Style TargetType="DataGridColumnHeader">
+            <Setter Property="Background" Value="#243650"/>
+            <Setter Property="Foreground" Value="#93C5FD"/>
+            <Setter Property="Padding" Value="10"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+
+        <Style TargetType="DataGridCell">
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Padding" Value="10,5"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="215"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- SIDEBAR -->
+        <Border Grid.Column="0" Background="#101D30">
+            <StackPanel Margin="20">
+                <TextBlock Text="FIVESTACK"
+                           FontSize="23"
+                           FontWeight="Bold"
+                           Foreground="#38BDF8"
+                           Margin="0,15,0,4"/>
+
+                <TextBlock Text="SCADA CONTROL"
+                           Foreground="#94A3B8"
+                           FontSize="11"
+                           Margin="0,0,0,35"/>
+
+                <Border Background="#1D3B60"
+                        CornerRadius="6"
+                        Padding="12">
+                    <TextBlock Text="▦  Dashboard"
+                               Foreground="White"
+                               FontWeight="Bold"/>
+                </Border>
+
+                <TextBlock Text="◉  Device Monitoring"
+                           Foreground="#CBD5E1"
+                           Margin="12,25,0,0"/>
+
+                <TextBlock Text="⚠  Alarm Monitoring"
+                           Foreground="#CBD5E1"
+                           Margin="12,25,0,0"/>
+
+                <TextBlock Text="▣  Operator Controls"
+                           Foreground="#CBD5E1"
+                           Margin="12,25,0,0"/>
+
+                <TextBlock Text="≡  Event Log"
+                           Foreground="#CBD5E1"
+                           Margin="12,25,0,0"/>
+
+                <Border Background="#172337"
+                        CornerRadius="8"
+                        Padding="12"
+                        Margin="0,60,0,0">
+                    <StackPanel>
+                        <TextBlock Text="SYSTEM CONNECTION"
+                                   Foreground="#94A3B8"
+                                   FontSize="10"/>
+
+                        <TextBlock Text="Awaiting telemetry"
+                                   Foreground="#FBBF24"
+                                   Margin="0,8,0,0"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Border>
+
+        <!-- MAIN CONTENT -->
+        <ScrollViewer Grid.Column="1"
+                      VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="25">
+
+                <!-- HEADER -->
+                <Grid Margin="0,0,0,20">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel>
+                        <TextBlock Text="Main Dashboard"
+                                   Foreground="White"
+                                   FontSize="28"
+                                   FontWeight="Bold"/>
+
+                        <TextBlock Text="Industrial monitoring and control overview"
+                                   Foreground="#94A3B8"
+                                   Margin="0,6,0,0"/>
+                    </StackPanel>
+
+                    <Button Grid.Column="1"
+                            Content="REFRESH DATA"
+                            Style="{StaticResource ActionButton}"
+                            Click="Refresh_Click"
+                            VerticalAlignment="Center"/>
+                </Grid>
+
+                <!-- SIMULATION CONTROL CENTER -->
+                <Border Style="{StaticResource PanelStyle}"
+                        Margin="0,0,0,20">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel>
+                                <TextBlock Text="SIMULATION CONTROL CENTER"
+                                           Style="{StaticResource HeadingStyle}"/>
+
+                                <TextBlock Text="Demonstrate live telemetry using CSV simulation data"
+                                           Foreground="#94A3B8"
+                                           Margin="0,6,0,0"/>
+                            </StackPanel>
+
+                            <Border Grid.Column="1"
+                                    Background="#243650"
+                                    CornerRadius="5"
+                                    Padding="10,5">
+                                <TextBlock Text="DEMO MODE"
+                                           Foreground="#FBBF24"
+                                           FontWeight="Bold"
+                                           FontSize="11"/>
+                            </Border>
+                        </Grid>
+
+                        <WrapPanel>
+                            <Button Content="START SIMULATION"
+                                    Width="175"
+                                    Background="#047857"
+                                    Style="{StaticResource ActionButton}"
+                                    Click="StartSimulation_Click"/>
+
+                            <Button Content="STOP SIMULATION"
+                                    Width="175"
+                                    Background="#B91C1C"
+                                    Style="{StaticResource ActionButton}"
+                                    Click="StopSimulation_Click"/>
+
+                            <Button Content="STEP SIMULATION"
+                                    Width="160"
+                                    Style="{StaticResource ActionButton}"
+                                    Click="StepSimulation_Click"/>
+
+                            <Button Content="RESET SIMULATION"
+                                    Width="165"
+                                    Background="#475569"
+                                    Style="{StaticResource ActionButton}"
+                                    Click="ResetSimulation_Click"/>
+                        </WrapPanel>
+
+                        <Border Background="#0B1220"
+                                CornerRadius="6"
+                                Padding="12"
+                                Margin="0,15,0,0">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="SIMULATION STATUS: "
+                                           Foreground="#94A3B8"
+                                           FontWeight="SemiBold"/>
+
+                                <TextBlock Text="{Binding SimulationStatus}"
+                                           Foreground="#38BDF8"
+                                           FontWeight="Bold"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- SYSTEM OVERVIEW -->
+                <UniformGrid Columns="4"
+                             Margin="0,0,0,20">
+
+                    <Border Style="{StaticResource PanelStyle}"
+                            Margin="0,0,10,0">
+                        <StackPanel>
+                            <TextBlock Text="SYSTEM STATUS"
+                                       Foreground="#94A3B8"/>
+
+                            <TextBlock Text="MONITORING"
+                                       Foreground="#38BDF8"
+                                       FontSize="19"
+                                       FontWeight="Bold"
+                                       Margin="0,12,0,0"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource PanelStyle}"
+                            Margin="0,0,10,0">
+                        <StackPanel>
+                            <TextBlock Text="DEVICE HEALTH"
+                                       Foreground="#94A3B8"/>
+
+                            <TextBlock Text="AWAITING DATA"
+                                       Foreground="#FBBF24"
+                                       FontSize="17"
+                                       FontWeight="Bold"
+                                       Margin="0,12,0,0"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource PanelStyle}"
+                            Margin="0,0,10,0">
+                        <StackPanel>
+                            <TextBlock Text="ACTIVE ALARMS"
+                                       Foreground="#94A3B8"/>
+
+                            <TextBlock Text="NOT VERIFIED"
+                                       Foreground="#FBBF24"
+                                       FontSize="17"
+                                       FontWeight="Bold"
+                                       Margin="0,12,0,0"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource PanelStyle}">
+                        <StackPanel>
+                            <TextBlock Text="LABDOOR STATE"
+                                       Foreground="#94A3B8"/>
+
+                            <TextBlock Text="SEE TELEMETRY"
+                                       Foreground="#38BDF8"
+                                       FontSize="17"
+                                       FontWeight="Bold"
+                                       Margin="0,12,0,0"/>
+                        </StackPanel>
+                    </Border>
+                </UniformGrid>
+
+                <!-- DEVICE MONITORING -->
+                <Border Style="{StaticResource PanelStyle}"
+                        Margin="0,0,0,20">
+                    <StackPanel>
+                        <TextBlock Text="LIVE DEVICE MONITORING"
+                                   Style="{StaticResource HeadingStyle}"
+                                   Margin="0,0,0,15"/>
+
+                        <DataGrid ItemsSource="{Binding Devices}"
+                                  AutoGenerateColumns="False"
+                                  IsReadOnly="True"
+                                  CanUserAddRows="False"
+                                  AlternationCount="2"
+                                  Height="245">
+
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="DEVICE"
+                                    Binding="{Binding DeviceId}" Width="*"/>
+
+                                <DataGridTextColumn Header="READING"
+                                    Binding="{Binding Reading}" Width="*"/>
+
+                                <DataGridTextColumn Header="HEALTH"
+                                    Binding="{Binding Status}" Width="*"/>
+
+                                <DataGridTextColumn Header="ALARM"
+                                    Binding="{Binding Alarm}" Width="*"/>
+
+                                <DataGridTextColumn Header="CONTROL STATE"
+                                    Binding="{Binding ControlState}" Width="*"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </StackPanel>
+                </Border>
+
+                <!-- ALARMS AND CONTROLS -->
+                <Grid Margin="0,0,0,20">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0"
+                            Style="{StaticResource PanelStyle}"
+                            Margin="0,0,10,0">
+                        <StackPanel>
+                            <TextBlock Text="ALARM MONITORING"
+                                       Style="{StaticResource HeadingStyle}"/>
+
+                            <TextBlock Text="Device alarm conditions"
+                                       Foreground="#94A3B8"
+                                       Margin="0,8,0,15"/>
+
+                            <ItemsControl ItemsSource="{Binding Devices}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="0,6">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+
+                                            <TextBlock Text="{Binding DeviceId}"
+                                                       Foreground="White"/>
+
+                                            <TextBlock Grid.Column="1"
+                                                       Text="{Binding Alarm}"
+                                                       Foreground="#FBBF24"/>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Column="1"
+                            Style="{StaticResource PanelStyle}">
+                        <StackPanel>
+                            <TextBlock Text="LABDOOR CONTROLS"
+                                       Style="{StaticResource HeadingStyle}"/>
+
+                            <TextBlock Text="Remote door access control"
+                                       Foreground="#94A3B8"
+                                       Margin="0,8,0,18"/>
+
+                            <WrapPanel>
+                                <Button Content="LOCK DOOR"
+                                        Width="135"
+                                        Background="#B91C1C"
+                                        Style="{StaticResource ActionButton}"
+                                        Click="LockDoor_Click"/>
+
+                                <Button Content="UNLOCK DOOR"
+                                        Width="135"
+                                        Background="#047857"
+                                        Style="{StaticResource ActionButton}"
+                                        Click="UnlockDoor_Click"/>
+                            </WrapPanel>
+
+                            <TextBlock Text="Commands require an online LabDoor."
+                                       Foreground="#94A3B8"
+                                       FontSize="11"
+                                       Margin="0,18,0,0"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- COMMAND FEEDBACK -->
+                <Border Style="{StaticResource PanelStyle}"
+                        Margin="0,0,0,20">
+                    <StackPanel>
+                        <TextBlock Text="COMMAND FEEDBACK"
+                                   Style="{StaticResource HeadingStyle}"
+                                   Margin="0,0,0,12"/>
+
+                        <Border Background="#0B1220"
+                                CornerRadius="6"
+                                Padding="15">
+                            <TextBlock Text="{Binding Feedback}"
+                                       Foreground="#38BDF8"
+                                       TextWrapping="Wrap"/>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- EVENT LOG -->
+                <Border Style="{StaticResource PanelStyle}">
+                    <StackPanel>
+                        <TextBlock Text="SYSTEM EVENT LOG"
+                                   Style="{StaticResource HeadingStyle}"
+                                   Margin="0,0,0,12"/>
+
+                        <TextBlock Text="Event history will appear here when logging is connected."
+                                   Foreground="#94A3B8"
+                                   FontSize="12"/>
+                    </StackPanel>
+                </Border>
+
+                <TextBlock Text="FiveStack SCADA | MainDashboard Prototype"
+                           Foreground="#64748B"
+                           HorizontalAlignment="Center"
+                           Margin="0,20,0,10"/>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Window>
