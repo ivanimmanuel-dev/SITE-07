@@ -4,7 +4,8 @@ Depends only on T45 and existing shared code. No WPF changes are included.
 
 ```csharp
 var logger = new DataLogger(bus, new SqliteMessageStore());
-await logger.FlushAsync(); // wait for storage initialization before starting polling
+if (!await logger.FlushAsync())
+    throw new IOException(logger.Error); // report startup failure; do not begin polling
 var controller = new SCADAController(bus, devices, logger);
 ```
 

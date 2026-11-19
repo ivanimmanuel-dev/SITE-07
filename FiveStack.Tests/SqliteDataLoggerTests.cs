@@ -6,6 +6,7 @@ using Microsoft.Data.Sqlite;
 namespace FiveStack.Tests;
 
 [TestClass]
+[DoNotParallelize]
 public sealed class SqliteDataLoggerTests
 {
     [TestMethod]
