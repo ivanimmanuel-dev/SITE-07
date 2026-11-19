@@ -1,11 +1,13 @@
 using FiveStack.Devices;
 using FiveStack.Messaging;
+using FiveStack.Logging;
 
 namespace FiveStack.Controllers;
 
 public sealed class SCADAController : IDisposable
 {
     private readonly IMessageBus _bus;
+    private readonly ILoggingGuard? _logging;
     private readonly Dictionary<string, IMonitoredDevice> _devices;
     private readonly IDisposable _telemetrySubscription;
     private readonly IDisposable _resultSubscription;
@@ -21,12 +23,14 @@ public sealed class SCADAController : IDisposable
 
     public SCADAController(
         IMessageBus bus,
-        IEnumerable<IMonitoredDevice> devices)
+        IEnumerable<IMonitoredDevice> devices,
+        ILoggingGuard? logging = null)
     {
         ArgumentNullException.ThrowIfNull(bus);
         ArgumentNullException.ThrowIfNull(devices);
 
         _bus = bus;
+        _logging = logging;
         _devices = new Dictionary<string, IMonitoredDevice>(
             StringComparer.Ordinal);
 
@@ -59,6 +63,9 @@ public sealed class SCADAController : IDisposable
     public void PollOnce()
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
+        if (_logging is { CanOperate: false })
+            throw new AggregateException(new InvalidOperationException(
+                "Polling is paused until logging is ready: " + _logging.Error));
 
         // Attempt every device even if one device or subscriber throws.
         List<Exception> errors = new();
@@ -101,6 +108,18 @@ public sealed class SCADAController : IDisposable
             Action = action,
             Payload = payload
         };
+
+        if (_logging is { CanOperate: false })
+        {
+            // Do not publish a command that the devices could execute while logging is faulted.
+            _bus.Publish(new CommandResult
+            {
+                Source = nameof(SCADAController), DeviceId = deviceId,
+                CommandId = command.CommandId, Action = action, Accepted = false,
+                Reason = "Actions are paused until logging is ready: " + _logging.Error
+            });
+            return command.CommandId;
+        }
 
         string? rejection = null;
 
