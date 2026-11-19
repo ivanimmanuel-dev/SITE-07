@@ -16,6 +16,10 @@ Microsoft account is needed. Explicitly blocking storage tests do not run in
 parallel with timing benchmarks. Raw local reports belong in ignored TestResults;
 the reviewed result summary is `data-logger-results.md`.
 
+For a busy local machine, run the same suite and unchanged timing assertions with
+one worker: `dotnet test FiveStack.slnx --configuration Release --settings docs/testing/logger.runsettings`.
+The normal GitHub workflow has not been changed to use this setting.
+
 ## Automated acceptance coverage
 
 | Case | Check | Expected outcome |
