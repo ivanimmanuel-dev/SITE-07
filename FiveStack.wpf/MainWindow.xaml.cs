@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Threading;
 using FiveStack.Controllers;
+using FiveStack.Logging;
 using FiveStack.Simulation;
 
 namespace FiveStack.wpf
@@ -17,16 +18,24 @@ namespace FiveStack.wpf
         private readonly DispatcherTimer _simulationTimer;
         private readonly SemaphoreSlim _readerGate = new(1, 1);
 
+        private readonly DataLogger? _logger;
         private bool _closing;
         private bool _readyToClose;
 
         public MainWindow(
             SCADAController controller,
-            SimulationDataReader simulation)
+            SimulationDataReader simulation,
+            DataLogger? logger = null)
         {
             InitializeComponent();
 
             _simulation = simulation;
+            _logger = logger;
+            if (_logger != null)
+            {
+                _logger.StatusChanged += OnLoggingStatus;
+                OnLoggingStatus(_logger.Status);
+            }
             _viewModel = new MainDashboardViewModel(controller);
             DataContext = _viewModel;
 
@@ -37,6 +46,22 @@ namespace FiveStack.wpf
 
             _simulationTimer.Tick += SimulationTimer_Tick;
             Closing += MainWindow_Closing;
+        }
+
+        private void OnLoggingStatus(LoggingStatus status)
+        {
+            Dispatcher.BeginInvoke(() =>
+            {
+                LoggingStatusText.Text = status.Error != null
+                    ? $"Logging paused — {status.Error} | Unsaved messages: {status.PendingCount}"
+                    : $"SQLite logging — {(status.Ready ? "Ready" : "Saving")} | Unsaved messages: {status.PendingCount}";
+            });
+        }
+
+        private async void RetryLogging_Click(object sender, RoutedEventArgs e)
+        {
+            if (_logger != null && !_closing)
+                await _logger.RetryAsync();
         }
 
         private async Task PollAsync()
@@ -165,6 +190,19 @@ namespace FiveStack.wpf
 
             try
             {
+                if (_logger != null)
+                {
+                    if (!await _logger.TryCloseAsync())
+                    {
+                        _closing = false;
+                        IsEnabled = true;
+                        MessageBox.Show(this, "Messages are still unsaved. Restore storage and select Retry logging before closing.",
+                            "Unsaved messages", MessageBoxButton.OK, MessageBoxImage.Warning);
+                        return;
+                    }
+                    await _logger.DisposeAsync();
+                    _logger.StatusChanged -= OnLoggingStatus;
+                }
                 _viewModel.Dispose();
                 _readyToClose = true;
             }
