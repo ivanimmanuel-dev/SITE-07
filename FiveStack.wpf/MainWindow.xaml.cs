@@ -182,7 +182,6 @@ namespace FiveStack.wpf
             _closing = true;
             IsEnabled = false;
             _simulationTimer.Stop();
-            _simulationTimer.Tick -= SimulationTimer_Tick;
 
             // Let the first Closing event return before asking WPF to close again.
             await Dispatcher.Yield(DispatcherPriority.Background);
@@ -203,6 +202,7 @@ namespace FiveStack.wpf
                     await _logger.DisposeAsync();
                     _logger.StatusChanged -= OnLoggingStatus;
                 }
+                _simulationTimer.Tick -= SimulationTimer_Tick;
                 _viewModel.Dispose();
                 _readyToClose = true;
             }
