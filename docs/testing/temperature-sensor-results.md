@@ -1,6 +1,6 @@
 # TemperatureSensor test results
 
-Automated results for T44. The Actual column comes from a real `dotnet test` run.
+Recorded component results for T44, followed by references to related integration tests.
 
 | Item | Value |
 |---|---|
@@ -35,11 +35,11 @@ These design checks need more than the sensor, so they are covered in the integr
 
 | Check | Test |
 |---|---|
-| The shipped CSV file gives 24, 31, 26, 24 with the alarm only at 31 | `PrototypeIntegrationTests.TemperatureReplay_24_31_26_24_WithAlarmOnlyAt31` |
+| The temperature fixture gives 24, 31, 26, 24 with the alarm only at 31 | `PrototypeIntegrationTests.TemperatureReplay_24_31_26_24_WithAlarmOnlyAt31` |
 | The controller rejects a command sent to the read-only sensor | `PrototypeIntegrationTests.RejectedRequests_ReadOnlySensorUnknownDeviceUnsupportedActionAndBadSpeed` |
 | Alarm events and retained alarms for all nine devices, including TemperatureSensor | `AlarmFlowTests.RealNineDeviceCsvFlow_AcknowledgesClearsAndResets` |
 
 ## Not covered by these results
 
-- How the temperature reading and alarm look on the dashboard. The WPF prototype shows TemperatureSensor, but its display has no automated test and still needs a manual check.
+- Dashboard presentation and interactions. These results cover the sensor and related backend tests; the current console's display checks are manual.
 - The Test Plan Sampler cases for the Sprint 2 demonstration.

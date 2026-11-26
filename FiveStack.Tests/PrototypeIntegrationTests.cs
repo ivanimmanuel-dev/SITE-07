@@ -5,8 +5,7 @@ using FiveStack.Messaging;
 
 namespace FiveStack.Tests;
 
-// Runs the whole Sprint 1 prototype (bus, reader, nine devices, controller) on the CSV
-// files that ship with the application, the way the first flow in issue #13 describes.
+// Runs the shared backend with the short CSV fixtures in Fixtures/SimulationData.
 [TestClass]
 public sealed class PrototypeIntegrationTests
 {
@@ -229,7 +228,7 @@ public sealed class PrototypeIntegrationTests
         Assert.AreEqual(AlarmSummary.Normal, host.AlarmManager.Summary);
         Assert.IsEmpty(host.AlarmManager.GetAlarms());
 
-        host.Controller.PollOnce(); // All nine shipped files now contain an abnormal reading.
+        host.Controller.PollOnce(); // The second fixture rows give all nine devices an abnormal reading.
         Assert.AreEqual(AlarmSummary.Active, host.AlarmManager.Summary);
         CollectionAssert.AreEquivalent(DeviceIds,
             host.AlarmManager.GetAlarms().Select(a => a.DeviceId).ToArray());

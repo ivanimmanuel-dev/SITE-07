@@ -1,6 +1,6 @@
 # VentilationUnit test results
 
-Automated results for T56. The Actual column comes from a real `dotnet test` run.
+Recorded component results for T56, followed by references to related integration tests.
 
 | Item | Value |
 |---|---|
@@ -48,7 +48,7 @@ The checks follow the "Tests to run" table in `docs/design/ventilation-unit.md`.
 | VU-30 | Automatic | `Strategies_ChooseSpeedAsDesigned` | 1 | Manual keeps the set speed; Automatic gives 30 at 1000 ppm and 80 above it, and holds the current speed when there is no reading | Pass |
 | VU-31 | Automatic | `Manual_IgnoresAirQualityChanges` | 1 | Air-quality changes do not move the speed in Manual | Pass |
 | VU-32 | Air-quality fault | `AirQualityChangeWhileFanOffline_ReportsOfflineWithNoValue` | 1 | An air-quality change while the fan is Offline reports Offline with no value | Pass |
-| VU-33 | Air-quality fault | `AirQualityChangeAfterValidFan70ThenUnavailableFan_KeepsStatusAndHasNoOldValue` | 2 | After a valid fan reading, an Offline or Fault fan keeps its status and shows no old value | Pass |
+| VU-33 | Air-quality fault | `AirQualityChangeAfterValidFan70ThenUnavailableFan_KeepsStatusAndHasNoOldValue` | 2 | After a valid fan reading, Offline or Fault telemetry keeps its status and carries no current value; the device retains the last valid reading separately | Pass |
 | VU-34 | Air-quality fault | `FanOfflineWhileAutomatic_StillFollowsAirQualityWhenBackOnline` | 1 | After the fan goes to Fault in Automatic at 80 and air quality drops to 500 ppm, the speed becomes 30 once the fan is back Online | Pass |
 | VU-35 | Fan health | `Poll_FanHealthAlarmBoundary` | 4 | Health 20 and 100 are Normal, 19 and 0 are Alarm | Pass |
 | VU-36 | Fan health | `Poll_OnlineFanHealthOutOfRange_TreatedAsFault` | 3 | Health 101, -1 and NaN are treated as a Fault | Pass |
@@ -73,12 +73,12 @@ These design checks need more than the unit, so they are covered in the integrat
 
 | Check | Test |
 |---|---|
-| Automatic follows the shipped air-quality file: 30, then 80, then 30 | `PrototypeIntegrationTests.Ventilation_AutomaticFollowsTheShippedAirQualityFile` |
+| Automatic follows the air-quality fixture: 30, then 80, then 30 | `PrototypeIntegrationTests.Ventilation_AutomaticFollowsTheShippedAirQualityFile` |
 | Air-quality telemetry drives the existing Automatic strategy | `AirQualityVentilationTests.AirQualityTelemetryDrivesExistingAutomaticVentilationStrategy` |
 | The controller rejects a speed of 150 | `PrototypeIntegrationTests.RejectedRequests_ReadOnlySensorUnknownDeviceUnsupportedActionAndBadSpeed` |
 | Command round trip through a real VentilationUnit, each step under 100 ms | `MessageBusTimingTests.CommandRoundTrip_ThroughRealVentilationUnit_ReturnsResultAndTelemetryQuickly` |
 
 ## Not covered by these results
 
-- Command feedback on the dashboard. The WPF prototype connects only LabDoor and TemperatureSensor, so ventilation controls are not shown there yet.
+- Dashboard command feedback. The current console includes ventilation controls; this run covered backend behavior rather than WPF interactions.
 - The Test Plan Sampler cases for the Sprint 2 demonstration.

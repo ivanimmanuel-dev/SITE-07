@@ -8,7 +8,7 @@ Subscribe to TelemetryRecord on the shared MessageBus. Track the latest input st
 
 Keep alarms by DeviceId and ConditionId. Use separate condition IDs for a device's reading alarm and input fault, so a bad reading cannot overwrite another retained condition.
 
-Each retained alarm includes its source, condition, active/cleared state and acknowledgement state. Keep the triggering reading, unit and timestamp for the HMI to explain the alarm. The shared types are implemented in FiveStack/Alarms and FiveStack/Messaging.
+Each retained alarm includes its source, condition, active/cleared state and acknowledgement state. Retain the latest abnormal reading, unit and timestamp to explain the condition after recovery. The dashboard separately remembers when it first observes each raised condition for its "since" time. The shared types are implemented in FiveStack/Alarms and FiveStack/Messaging.
 
 | Device update | What happens |
 |---|---|
@@ -58,7 +58,7 @@ Return copies of the retained state for callers to display. AlarmSystem handles 
 
 Publish AlarmEvent when a condition is Raised or ConditionCleared, when acknowledgement changes, and when Reset removes a retained alarm. Each event carries MessageId, TimestampUtc, Source, DeviceId, MessageType, SourceDeviceId, ConditionId, ConditionActive, Acknowledged and Lifecycle. Source is AlarmManager; device fields identify the affected source.
 
-SCADAController supplies the HMI view, and DataLogger saves the events. AlarmManager reacts to device condition telemetry, including AlarmSystem's signal health. Changes to the overall alarm summary do not raise source alarms.
+The dashboard combines controller telemetry with the retained-alarm snapshot from IAlarmActions. DataLogger saves the alarm events. AlarmManager reacts to device condition telemetry, including AlarmSystem's signal health. Changes to the overall alarm summary do not raise source alarms.
 
 Keep state changes consistent if telemetry and operator actions arrive on different threads. Publish events after updating the state and releasing its lock, since handlers may publish another message. Release the telemetry subscription during shutdown.
 

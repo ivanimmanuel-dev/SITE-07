@@ -6,7 +6,7 @@ It takes no commands. SCADAController rejects any control request aimed at a sen
 
 ## Reading and alarm
 
-Read `SimulationData/TemperatureSensor.csv` through IInputSource, supplied by SimulationDataReader:
+Read `SimulationData/TemperatureSensor.csv` through IInputSource, supplied by SimulationDataReader. The short test fixture uses these rows:
 
 ```csv
 DeviceId,Value,Unit,Status

@@ -6,7 +6,7 @@ The code is in `FiveStack/Messaging`. The tests are in `FiveStack.Tests/MessageB
 
 ## Setup
 
-You need the .NET 10 SDK. The bus and its tests run on Windows and macOS; only the future WPF dashboard needs Windows. From the repository root:
+You need the .NET 10 SDK. Use Windows to build the full solution, which includes the WPF console. The core bus code and its test project also run on macOS. From the repository root:
 
 ```
 dotnet build FiveStack.slnx
@@ -45,7 +45,7 @@ All messages come from the `Message` base type and carry `MessageId`, `Timestamp
 | `CommandResult` | The device's answer, with the same `CommandId`, `Accepted`, `Reason` and `ControlState` |
 | `AlarmEvent` | A change to a retained alarm (`SourceDeviceId`, `ConditionId`, `Lifecycle`) |
 
-Messages are immutable records. Create one with an object initialiser:
+Messages use init-only record properties. Payload objects can still be mutable; DataLogger snapshots their contents on receipt. Create a command with an object initialiser:
 
 ```csharp
 var command = new ControlCommand
@@ -67,7 +67,15 @@ IDisposable subscription = bus.Subscribe<TelemetryRecord>(record =>
     Console.WriteLine($"{record.DeviceId}: {record.Value}");
 });
 
-bus.Publish(new TelemetryRecord { /* fields */ });
+bus.Publish(new TelemetryRecord
+{
+    Source = "TemperatureSensor",
+    DeviceId = "TemperatureSensor",
+    Value = 24,
+    Unit = "C",
+    OperatingStatus = OperatingStatus.Online,
+    LocalAlarmState = LocalAlarmState.Normal
+});
 
 subscription.Dispose();   // no later messages reach the handler
 ```
@@ -85,7 +93,7 @@ Rules to rely on:
 
 If a handler throws, the other handlers still run, and then `Publish` throws an `AggregateException` with the errors.
 
-SCADAController's `PollOnce` does not hide these errors. It polls every device even if one fails, then throws one `AggregateException` with all of them. `SendCommand` also throws one after it has attempted both the command and any rejection. SCADAController has no polling loop of its own yet. Whatever code runs the loop that calls `PollOnce` must catch that exception, report it, and carry on, so one failing handler does not stop polling.
+SCADAController's `PollOnce` does not hide these errors. It polls every device even if one fails, then throws one `AggregateException` with all of them. `SendCommand` also throws one after it has attempted both the command and any rejection. Polling is scheduled by the WPF window or the terminal's PollingLoop. Each reports cycle failures and keeps later cycles available.
 
 A null message or handler throws `ArgumentNullException`.
 
@@ -97,11 +105,11 @@ Modules should dispose their own subscriptions at shutdown, as `VentilationUnit.
 
 ## Where it is used
 
-| Module | Publishes | Subscribes to | State |
-|---|---|---|---|
-| Six controllable devices | `TelemetryRecord`, `CommandResult` | `ControlCommand` (own `DeviceId` only) | Built |
-| VentilationUnit | as above | also `TelemetryRecord` from `AirQualitySensor` | Built |
-| Three read-only sensors | `TelemetryRecord` | nothing | Built |
-| SCADAController | `ControlCommand`, and a `CommandResult` when it rejects a request itself | `TelemetryRecord`, `CommandResult` | Built (first version) |
-| AlarmManager | `AlarmEvent` | `TelemetryRecord` | Built |
-| DataLogger | nothing | all four concrete types | Designed, not built |
+| Module | Publishes | Subscribes to |
+|---|---|---|
+| Six controllable devices | `TelemetryRecord`, `CommandResult` | `ControlCommand` (own `DeviceId` only) |
+| VentilationUnit | As above | Also `TelemetryRecord` from `AirQualitySensor` |
+| Three read-only sensors | `TelemetryRecord` | Nothing |
+| SCADAController | `ControlCommand`, and `CommandResult` for its own rejections | `TelemetryRecord`, `CommandResult` |
+| AlarmManager | `AlarmEvent` | `TelemetryRecord` |
+| DataLogger | Nothing | All four concrete types |

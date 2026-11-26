@@ -6,7 +6,7 @@ AlarmManager keeps the retained source alarms and decides whether a reset is all
 
 ## Signal health
 
-Read `SimulationData/AlarmSystem.csv` through IInputSource, supplied by SimulationDataReader:
+Read `SimulationData/AlarmSystem.csv` through IInputSource, supplied by SimulationDataReader. The short test fixture uses these rows:
 
 ```csv
 DeviceId,Value,Unit,Status
@@ -64,7 +64,8 @@ AlarmManager publishes Raised, ConditionCleared, Acknowledged and Reset events. 
 | Reset with an active condition, an unacknowledged alarm or an unavailable source | Rejected with a reason; records stay unchanged |
 | Reset with all conditions cleared, sources valid/Online and alarms acknowledged | Records removed and summary Normal |
 | Raise a new alarm after acknowledging another | Active again, with both sources identifiable |
-| Wrong target, unsupported action or unexpected payload | Rejected with the same CommandId and no alarm changes |
+| Command addressed to another device | Ignored; no result or state change |
+| Unsupported action or unexpected payload | Rejected with the same CommandId and no alarm changes |
 | Request an action while AlarmSystem is Offline/Fault | Rejected; retained alarms preserved |
 | Change the summary through acknowledgement, clearing and reset | HMI/telemetry update without creating a source alarm from the summary |
 | Recover with valid Online signal health | Readings resume and local alarm is reevaluated; retained faults follow normal acknowledgement/reset rules |

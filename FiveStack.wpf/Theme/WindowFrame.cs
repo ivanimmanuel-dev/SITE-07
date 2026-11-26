@@ -37,8 +37,7 @@ public static class WindowFrame
         Set(handle, BorderColor, 0x2A, 0x30, 0x36);
     }
 
-    // Opens at a comfortable size for the screen it is on, never below the 1280 x 720
-    // minimum (REQ-USE-006), centred and not maximized, so the operator chooses.
+    // Centre the window in the work area, preserving the 1280 x 720 minimum (REQ-USE-006).
     public static void FitToWorkArea(Window window, double preferredWidth, double preferredHeight)
     {
         Rect work = SystemParameters.WorkArea;

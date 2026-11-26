@@ -1,16 +1,15 @@
-# T45 — DataLogger message receiver
+# Receiving messages for logging
 
-Construct `DataLoggerReceiver` with the application's existing `IMessageBus` before
-polling. It subscribes to TelemetryRecord, ControlCommand, CommandResult and
-AlarmEvent. `GetPendingMessages()` returns immutable snapshots containing original
-metadata and full concrete-type JSON. Mutable command payloads are serialized at
-receipt, not deferred until storage. Queue access is synchronized.
+Construct `DataLoggerReceiver` with the shared `IMessageBus` before polling. It subscribes to TelemetryRecord, ControlCommand, CommandResult and AlarmEvent.
 
-This task covers reception only. T53 adds the serialized SQLite worker and removes
-queue entries only after successful writes. Receiver disposal unsubscribes but
-does not claim messages have been saved. No device or UI behavior is changed.
+Each received message becomes an immutable `ReceivedMessage` snapshot with its original metadata and full concrete-type JSON. Serialization happens at receipt, so later changes to a mutable command payload do not alter the snapshot. Queue access is synchronized.
 
-Run `dotnet test FiveStack.slnx --filter FullyQualifiedName~DataLoggerReceiverTests`.
-Tests cover all four types, metadata/full payload, mutable-payload snapshots,
-concurrent delivery and unsubscribe. T17 and the shared message/bus contracts are
-already implemented; no new teammate work is required for this task.
+`GetPendingMessages()` returns a snapshot of the queue. DataLogger's worker removes a queued item only after the store writes that item successfully. Disposing the receiver unsubscribes; saving and retrying belong to [DataLogger](data-logger.md).
+
+## Tests
+
+```powershell
+dotnet test FiveStack.slnx -c Release --filter "FullyQualifiedName~DataLoggerReceiverTests"
+```
+
+Coverage includes all four message types, metadata and complete payloads, mutable-payload capture, concurrent delivery and unsubscribe.

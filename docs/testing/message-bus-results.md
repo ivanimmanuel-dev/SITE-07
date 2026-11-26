@@ -1,6 +1,6 @@
 # MessageBus test results
 
-Automated results for T31. Generated from a `dotnet test` run, so the Actual column is the real outcome.
+Recorded automated results for T31, including delivery, shutdown and bus-level timings.
 
 | Item | Value |
 |---|---|
@@ -60,9 +60,9 @@ REQ-NFR-003 asks for each telemetry update and command outcome to appear in the 
 |---|---|
 | 9 threads publishing 500 updates each to 4 subscribers (18,000 deliveries) | 5.75 to 6.42 ms in total |
 
-The bus takes well under a millisecond, about 0.006 percent of the two-second budget for a full cycle. The test limits (100 ms per cycle, 2 s for the concurrent run) are deliberately generous so a slow build machine does not fail them.
+In these runs the maximum full-cycle measurement was 0.114 ms. The automated limits are 100 ms per cycle and 2 seconds for the concurrent run.
 
-The full requirement still needs an end-to-end measurement. These numbers stop at the bus subscribers. SCADAController's hand-off to the WPF UI thread and MainDashboard's rendering are not included, and need to be timed once the dashboard exists.
+These measurements stop at the bus subscribers. REQ-NFR-003 also needs an end-to-end dashboard measurement covering the hand-off to the UI thread and rendering.
 
 ## Not covered by these results
 

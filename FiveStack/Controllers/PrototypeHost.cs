@@ -6,9 +6,8 @@ using FiveStack.Simulation;
 
 namespace FiveStack.Controllers;
 
-// Startup for the Sprint 1 prototype (REQ-FUN-022): one shared bus, the input reader, every
-// device built with them, and the controller that polls the devices. Disposing it releases
-// everything in the reverse order, so subscriptions and files close before the bus does.
+// Composes the terminal and integration-test backend with one bus and all nine devices.
+// Disposal releases subscriptions and input files before closing the bus.
 public sealed class PrototypeHost : IDisposable
 {
     private readonly MessageBus _bus = new();

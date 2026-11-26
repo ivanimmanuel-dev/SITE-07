@@ -1,95 +1,41 @@
-# T13 — FireSuppression Research and Design
+# FireSuppression
 
-**Project:** FiveStack — SITE-07  
-**Component:** FireSuppression  
-**Status:** Design reviewed; shared interfaces are implemented.
+FireSuppression reports suppressant level and accepts Arm and Activate commands. The simulated agent level is independent of the control state.
 
-## 1. Test Cases
+## Input and state
 
-The following test cases define the expected behaviour of FireSuppression.
+Read `SimulationData/FireSuppression.csv` through `IInputSource`. Agent level is a finite percentage from 0 to 100. Below 20% raises the local alarm; exactly 20% is Normal. Invalid or unavailable input gives an Unknown local alarm and blocks commands.
 
-| Test ID | Test Scenario | Initial State | Input / Action | Expected Result |
-|---|---|---|---|---|
-| FS-01 | Arm suppression | Online, Disarmed | Arm | Accepted; state changes to Armed and agent level remains visible. |
-| FS-02 | Confirm activation | Online, Armed | Activate selected and confirmed | One activation command is sent; state changes to Activated. |
-| FS-03 | Cancel activation | Online, Armed | Cancel activation confirmation | No activation command is sent; state remains Armed. |
-| FS-04 | Activate while disarmed | Online, Disarmed | Activate request | Request rejected; state remains Disarmed. |
-| FS-05 | Arm after activation | Activated | Arm | Request rejected; state remains Activated until restart. |
-| FS-06 | Activate after activation | Activated | Activate | Request rejected; state remains Activated until restart. |
-| FS-07 | Low agent level | Online, Armed | Valid agent-level reading of 15% | Local alarm is raised; control state remains Armed. |
-| FS-08 | Invalid agent reading | Online, Armed | Malformed or out-of-range agent-level reading | Source fault is reported; invalid reading is not accepted as valid telemetry. |
-| FS-09 | Application restart | Activated | Restart application | State initializes as Disarmed. |
-
-## 2. Disarmed, Armed and Activated States
-
-### Suppression Control States
-
-| State | Description |
+| State | Available transition |
 |---|---|
-| Disarmed | Initial state. The system can accept an Arm command but cannot activate suppression. |
-| Armed | The system is armed and can activate suppression after explicit operator confirmation. Cancelling activation leaves it Armed. |
-| Activated | Suppression has been activated. Further Arm or Activate requests are rejected until the application restarts. |
+| Disarmed | Arm changes the state to Armed |
+| Armed | Confirmed Activate changes the state to Activated |
+| Activated | Remains Activated until the application restarts |
 
-### Agent-Level Reporting
+The initial state is Disarmed. Reading another CSV row does not change the setting. Repeating Arm while Armed is accepted; both commands are rejected after activation.
 
-The suppression agent level is a separate percentage reading from 0% to 100%.
+## Confirmation and results
 
-- Agent level is displayed independently of the suppression control state.
-- A valid reading below 20% triggers a local alarm.
-- Changes in agent level do not automatically change the suppression state.
-- Invalid readings are reported as source faults rather than accepted as valid telemetry.
+The WPF dialog identifies Fire Suppression and Activate. Cancel is the default action. `FireSuppressionActions.RequestActivation` sends a command only when its confirmation callback returns true; cancellation leaves the device Armed.
 
-## 3. Inputs, Outputs and FireSuppression Interface
+The device independently checks its current state and valid Online input before activating. Arm and Activate accept no value payload. Invalid actions, payloads or states produce an explained rejection without changing the setting.
 
-### Inputs
+Results carry the original CommandId, target and action. An accepted action also publishes updated telemetry. The device attempts both publications even if a subscriber throws, then reports the delivery failures.
 
-| Input | Description |
-|---|---|
-| Arm command | Requests a transition from Disarmed to Armed. |
-| Activate command | Requests activation when the system is Armed and the operator has confirmed the action. |
-| Activation confirmation | Explicit operator confirmation required before an activation command is sent. |
-| Agent-level reading | Simulated suppression agent percentage from 0% to 100%. |
-| Device availability | Online, Offline or Fault condition used to determine whether commands and readings are valid. |
+## Test cases
 
-### Outputs
+| ID | Check | Expected result |
+|---|---|---|
+| FS-01 | Arm while Online and Disarmed | Armed; agent level unchanged |
+| FS-02 | Confirm activation while Armed | Activation command sent; state Activated |
+| FS-03 | Cancel activation while Armed | No activation command; state remains Armed |
+| FS-04 | Activate while Disarmed | Rejected; state unchanged |
+| FS-05 | Arm after activation | Rejected until restart |
+| FS-06 | Activate again | Rejected until restart |
+| FS-07 | Agent level 15% while Armed | Local alarm; setting remains Armed |
+| FS-08 | Malformed or out-of-range agent input | Fault, no current usable value |
+| FS-09 | Restart after activation | Disarmed |
 
-| Output | Description |
-|---|---|
-| Suppression state | Current Disarmed, Armed or Activated state. |
-| Agent level | Latest valid suppression agent percentage. |
-| Command result | Accepted or rejected result, with a reason when rejected. |
-| Activation feedback | CommandResult and updated telemetry report confirmed activation. |
-| Local alarm | Reports agent level below the 20% threshold. |
-| Source fault | Reports invalid or unavailable telemetry. |
+The [test notes](../testing/fire-suppression-tests.md) distinguish automated confirmation-boundary checks from the manual WPF dialog checks.
 
-### FireSuppression Interface
-
-The FireSuppression component provides operations to:
-
-- Read the current suppression state and latest valid agent level.
-- Receive Arm and Activate requests.
-- Validate commands against the current state and device availability.
-- Process confirmed activation without allowing accidental activation.
-- Process incoming agent-level readings independently of control state.
-- Report command results, alarms and source faults through the shared messaging system.
-
-The shared interfaces and message records are implemented in FiveStack/Devices, FiveStack/Simulation and FiveStack/Messaging.
-
-## 4. Suppression States and Activation-Confirmation Requirements
-
-- FireSuppression starts in Disarmed state.
-- A valid Arm command changes Disarmed to Armed.
-- Activation is permitted only when the system is Online and Armed.
-- The operator must explicitly confirm activation before an activation command is sent.
-- Cancelling confirmation sends no activation command and leaves the state Armed.
-- An Activate request while Disarmed is rejected without changing state.
-- Once Activated, further Arm or Activate requests are rejected.
-- Activated remains in effect until application restart, which restores Disarmed.
-- Agent-level readings are independent of suppression control state.
-
-## Dependencies
-
-- **T03:** Shared device interfaces and message formats.
-- **T04:** MessageBus design and routing.
-
-The cases above describe the design. Execution results are recorded separately in the testing notes.
+SRS references: REQ-FUN-013, 016, 018, 024, 025; REQ-USE-004.

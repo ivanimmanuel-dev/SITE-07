@@ -53,7 +53,7 @@ public sealed class VentilationUnit : IControllableDevice
     {
         var sample = _input.ReadNext(Id);
 
-        // The reader checks Online values, but never trust an Online sample without a value in range.
+        // Treat Online samples outside the valid fan-health range as faults.
         bool valid = sample.OperatingStatus == OperatingStatus.Online
             && sample.Value is double value
             && double.IsFinite(value)
@@ -147,8 +147,7 @@ public sealed class VentilationUnit : IControllableDevice
         {
             return Reject(command, $"{command.Action} is not supported by {Id}.");
         }
-        // Until the first valid fan sample there is no real state to report, so an accepted
-        // command could not publish honest telemetry (REQ-FUN-018). Reject it instead.
+        // A command needs a valid fan sample before it can publish updated telemetry.
         if (!_hasSample)
         {
             return Reject(command, $"{Id} has not reported a valid fan reading yet, so it cannot be controlled.");

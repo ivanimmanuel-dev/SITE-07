@@ -6,7 +6,7 @@ It uses the Strategy pattern for the two modes, so a mode can change without tou
 
 ## Reading and alarm
 
-Read `SimulationData/VentilationUnit.csv` through IInputSource, supplied by SimulationDataReader:
+Read `SimulationData/VentilationUnit.csv` through IInputSource, supplied by SimulationDataReader. Example rows:
 
 ```csv
 DeviceId,Value,Unit,Status

@@ -20,4 +20,4 @@ ControlState reads the manager's current summary. Telemetry carries that summary
 
 Run `dotnet test FiveStack.slnx --configuration Release`. AlarmFlowTests covers health boundaries, action validation, retained-alarm lifecycle, reset gates, recovery, concurrency, subscriber failures and a real nine-device CSV/controller flow.
 
-This brings AlarmManager's backend forward from T54 because T38's actions depend on it. PrototypeHost now creates the manager before polling and registers AlarmSystem as the ninth device. The terminal menu provides Acknowledge, Reset and a retained-alarm list. WPF display checks remain pending.
+PrototypeHost and the WPF entry point create the manager before polling and register AlarmSystem last. The terminal menu and operator console both provide acknowledgement, reset and a retained-alarm list. The dashboard distinguishes active, acknowledged, recovered and awaiting-reset conditions.

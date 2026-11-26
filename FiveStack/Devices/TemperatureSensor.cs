@@ -29,7 +29,7 @@ public sealed class TemperatureSensor : IMonitoredDevice
     {
         var sample = _input.ReadNext(Id);
 
-        // The reader checks Online values, but never trust an Online sample without a finite value.
+        // Treat Online samples without a finite value as faults.
         bool valid = sample.OperatingStatus == OperatingStatus.Online
             && sample.Value is double value
             && double.IsFinite(value);

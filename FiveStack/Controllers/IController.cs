@@ -2,8 +2,7 @@ using FiveStack.Messaging;
 
 namespace FiveStack.Controllers;
 
-// The controller interface MainDashboard calls (REQ-INT-006). SCADAController implements it;
-// the dashboard depends only on this, never on the concrete controller.
+// Polling, commands and device updates exposed to the dashboard (REQ-INT-006).
 public interface IController
 {
     // Raised on the publishing thread; a WPF subscriber must dispatch to its UI thread.

@@ -1,118 +1,46 @@
-# T17 — DataLogger Research and Design
+# DataLogger
 
-**Project:** FiveStack — SITE-07  
-**Task:** T17 — DataLogger Research and Design  
-**Status:** Design reviewed; SQLite implementation is scheduled for Sprint 2.
+DataLogger records every received telemetry, command, result and alarm event in SQLite. It subscribes to the shared MessageBus before polling starts, snapshots each message on receipt and queues it for one background writer.
 
-## 1. Test Cases
+## Storage
 
-The following test cases define the expected behaviour of DataLogger.
+`SqliteMessageStore` creates the database directory and Messages table when needed. The default database is `%LOCALAPPDATA%/FiveStack/SITE-07/activity.db`; tests can supply an isolated path.
 
-| Test ID | Test Scenario | Input / Condition | Expected Result |
-|---|---|---|---|
-| DL-01 | Store received messages | 10 telemetry, 2 commands, 2 results, 2 alarm events | All 16 messages saved exactly once. |
-| DL-02 | Database persistence | Restart application | Previously stored records remain available. |
-| DL-03 | Duplicate prevention | Retry existing MessageId | No duplicate record is created. |
-| DL-04 | Database write failure | SQLite write fails | Logging fault reported; polling and new commands paused; pending messages retained. |
-| DL-05 | Logging recovery | Storage restored and Retry logging selected | Pending messages saved once before operation resumes. |
-| DL-06 | Shutdown with pending writes | Attempt to close while messages remain unsaved | Application remains open and reports logging fault. |
-| DL-07 | Message integrity | Inspect saved message | Original metadata and complete JSON payload preserved. |
-
-## 2. SQLite Storage and Write-Failure Behaviour
-
-### Message Storage
-
-DataLogger subscribes to the shared MessageBus before simulation starts and stores these message types:
-
-- TelemetryRecord
-- ControlCommand
-- CommandResult
-- AlarmEvent
-
-### SQLite Messages Table
-
-| Column | Description |
+| Column | Stored value |
 |---|---|
-| MessageId | Unique message GUID (primary key). |
-| TimestampUtc | Original UTC timestamp. |
-| Source | Module publishing the message. |
-| DeviceId | Associated device ID, nullable. |
-| MessageType | Message category. |
-| PayloadJson | Complete serialized JSON payload. |
+| MessageId | Original GUID, used as the primary key |
+| TimestampUtc | Original UTC timestamp |
+| Source | Publishing module |
+| DeviceId | Associated device, nullable |
+| MessageType | Telemetry, Command, Result or AlarmEvent |
+| PayloadJson | Complete concrete message serialized as JSON |
 
-### Write-Failure Behaviour
+SQL values use named parameters. An existing MessageId keeps its original row, so retrying a write does not duplicate or overwrite it. Records remain available after the application restarts.
 
-- Create the SQLite database and Messages table if absent.
-- Preserve stored messages across application restarts.
-- Use parameterized SQL and prevent duplicate MessageId entries.
-- Report a logging fault when a database write fails.
-- Pause polling and block new control commands during a logging fault.
-- Retain unsaved messages in memory until retry succeeds.
-- Resume normal operation only after all pending messages are saved.
-- Prevent shutdown while pending messages remain unsaved.
-- Perform database writes outside the WPF UI thread.
+## Reception and writes
 
-## 3. Inputs, Outputs and DataLogger Interface
+`DataLoggerReceiver` subscribes to all four concrete message types and captures an immutable `ReceivedMessage`. Mutable command payloads are serialized at receipt. The queue removes a message only after the store writes it successfully.
 
-### Inputs
+`DataLogger` owns the worker and calls the store through `IMessageStore`. SQLite work runs on that worker, outside the WPF UI thread and the bus delivery handler.
 
-| Input | Description |
-|---|---|
-| MessageBus messages | Incoming telemetry, commands, results and alarm events. |
-| Database configuration | SQLite storage location and connection settings. |
-| Retry request | Requests another attempt to save pending messages. |
-| Application lifecycle | Startup and shutdown notifications. |
+## Failure and recovery
 
-### Outputs
+A failed initialization or write sets `Error` and makes `CanOperate` false. The failed message and later messages stay queued. SCADAController uses `ILoggingGuard` to stop new polls and reject new device actions; a cycle already in progress can finish.
 
-| Output | Description |
-|---|---|
-| SQLite records | Persisted application messages. |
-| Logging status | Operational or faulted condition. |
-| Write-failure report | Information about unsuccessful database writes. |
-| Pending messages | Unsaved messages retained for retry. |
+After storage is restored, `RetryAsync()` initializes the store and attempts the queued writes. Operation resumes after all pending messages have been saved. `FlushAsync()` waits for queued writes but does not retry an existing fault.
 
-### DataLogger Interface
+`StatusChanged` reports readiness, error, pending count and closure directly to the application. It runs on the worker thread, so the WPF listener dispatches to its UI thread. Status is not published onto the logged bus, avoiding a logging loop.
 
-The DataLogger component will provide operations to:
+## Shutdown
 
-- Initialize SQLite storage.
-- Subscribe to MessageBus.
-- Receive and save application messages.
-- Report write failures and logging status.
-- Retain and retry pending messages.
-- Complete pending writes during shutdown.
+Stop the poll and command producers before calling `TryCloseAsync()`. A successful close saves the queue and releases reception. A false result leaves reception and retry available; the window stays open so the operator can restore storage and retry.
 
-The shared message records are implemented in FiveStack/Messaging. The logger-specific interfaces (`ILoggingGuard`, `IMessageStore`) and the SQLite implementation are in FiveStack/Logging.
+`DisposeAsync()` refuses to discard unsaved messages. The queue is held in memory, so force-closing the process loses messages that have not reached SQLite.
 
-## 4. Message-Persistence and Logging Requirements
+## Validation
 
-### Message Persistence
+The [logger test plan](../testing/data-logger-tests.md) covers the known 16-message batch, persistence, duplicate handling, SQL parameters, actual write-lock failures, blocked close, retry and concurrent producers. Recorded executions are in [logger results](../testing/data-logger-results.md).
 
-- Every received message must be saved exactly once.
-- Records must preserve their original timestamps, source, device ID, message type and complete JSON payload.
-- Stored messages must remain available across application restarts.
-- Duplicate message IDs must not create additional records.
+For integration code, see [DataLogger usage](../implementation/data-logger.md) and [message reception](../implementation/data-logger-receiver.md).
 
-### Logging Recovery
-
-- Database write failures must be reported immediately.
-- Pending messages must remain available for retry.
-- Polling and new commands remain paused until logging recovers.
-- Successful retry must save all pending messages before normal operation resumes.
-
-### Integration Requirements
-
-- DataLogger receives messages through the shared MessageBus.
-- SQLite operations must not block the WPF UI thread.
-- DataLogger must not directly control devices.
-- Database operations and message delivery must support safe application shutdown.
-
-## Dependencies
-
-- **T03:** Shared architecture, interfaces and message definitions.
-- **T04:** MessageBus design, subscriptions and routing.
-
-The cases above describe the design. Execution results are recorded separately in the testing notes.
-
-**SRS References:** REQ-FUN-019, REQ-FUN-020, REQ-FUN-021, REQ-INT-005, REQ-NFR-006, REQ-NFR-009.
+SRS references: REQ-FUN-019–023; REQ-INT-005; REQ-NFR-006, 009.

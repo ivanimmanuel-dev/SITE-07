@@ -20,7 +20,7 @@ The four types add their own fields.
 
 | Type | Extra fields |
 |---|---|
-| TelemetryRecord | Value (nullable), Unit, OperatingStatus, LocalAlarmState, ControlState |
+| TelemetryRecord | Value (nullable), Unit, OperatingStatus, LocalAlarmState, ControlState, optional fault Reason |
 | ControlCommand | CommandId, Action, Payload |
 | CommandResult | CommandId, Action, Accepted, Reason, ControlState |
 | AlarmEvent | SourceDeviceId, ConditionId, ConditionActive, Acknowledged, Lifecycle |

@@ -530,8 +530,7 @@ public sealed class MainDashboardViewModel : Observable, IDisposable
         OnPropertyChanged(nameof(UpdatedText));
     }
 
-    // Every online device is read in the same scan, so they share one update time (REQ-USE-001).
-    // A row shows its own time only when it differs: "Last valid" on a device that has no reading.
+    // The header shows when the scan finished. Unavailable rows show their last valid sample time.
     public string UpdatedText => _lastScan is DateTime t ? $"Updated {t:HH:mm:ss}" : "";
 
     // ---------------- Logging ----------------
@@ -541,7 +540,7 @@ public sealed class MainDashboardViewModel : Observable, IDisposable
     public bool RetryVisible { get => _retryVisible; private set => Set(ref _retryVisible, value); }
     public bool RetryEnabled { get => _retryEnabled; private set => Set(ref _retryEnabled, value); }
 
-    // Logging is silent while healthy and only speaks when it fails (REQ-FUN-021).
+    // Show logging status while a fault is active.
     public void ShowLogging(LoggingStatus status, bool retrying)
     {
         string unsaved = status.PendingCount == 1 ? "1 message unsaved" : $"{status.PendingCount} messages unsaved";
@@ -757,7 +756,7 @@ public sealed class MainDashboardViewModel : Observable, IDisposable
         });
     }
 
-    // Before the first command the panel shows a quiet empty message, styled like "No alarms."
+    // The command panel shows its empty state until the first action.
     public bool HasCommand { get => _hasCommand; private set => Set(ref _hasCommand, value); }
 
     private void ShowCommand(string title, string state, string outcome, string detail)
@@ -858,7 +857,7 @@ public sealed class MainDashboardViewModel : Observable, IDisposable
             string reading = signal || !alarm.ConditionActive || alarm.Value is not double value ? ""
                 : DeviceRow.Format(value.ToString("0.#", CultureInfo.InvariantCulture), DeviceRow.DisplayUnit(alarm.Unit));
 
-            // Active alarms show the reading that raised them; recovered ones say what they were.
+            // Active alarms show the current abnormal reading; recovered ones retain the condition.
             string since = $"since {trip.RaisedAt.ToLocalTime():HH:mm:ss}";
             string was = signal ? "was unavailable" : $"was {condition}";
             (string state, string icon, string shown, string detail) = (alarm.ConditionActive, alarm.Acknowledged) switch

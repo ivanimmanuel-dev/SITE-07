@@ -1,4 +1,4 @@
-# Sprint 1 test results — Mauricio
+# Controller, generator and lighting: Sprint 1 results
 
 ## Environment
 
@@ -34,11 +34,6 @@ Four added tests passed:
 - PollOnce continues polling other devices when one device fails.
 - SendCommand delivers the command and reports subscriber failures.
 
-The raw TRX file was replaced with this summary to exclude local
-filesystem paths and machine identifiers.
-
 ## Scope
 
-These results cover component and integration tests.
-Full WPF dashboard, SQLite and application lifecycle verification
-remain pending.
+This recorded run covered component and CSV/controller integration tests before the full WPF console and SQLite integration. It did not exercise the current dashboard or application shutdown flow.

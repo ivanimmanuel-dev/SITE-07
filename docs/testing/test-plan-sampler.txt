@@ -3,12 +3,13 @@ Sprint 2 • November 25, 2026
 
 Purpose
 Check repeatable inputs, command routing, alarm handling and SQLite logging.
-These cases are ready to transfer into the course test template when available.
+Use these working cases to prepare the walkthrough in the course Test Plan Sampler template.
 
 Build
-LoggerIntegration branch. Record the final commit and demo laptop before rehearsal.
+Record the current commit and demo laptop before rehearsal.
 Run dotnet test FiveStack.slnx --configuration Release.
-The current branch passes 351 automated cases. Manual cases below await rehearsal.
+The automated outcomes below were recorded in the November 25 draft's 351-case
+Release run. Record new results against the build used for the walkthrough.
 
 UNIT CASE — Repeat simulated conditions
 Requirements REQ-FUN-025, US-02.
@@ -39,7 +40,8 @@ Recorded result: passed in the 351-case Release run.
 
 APPLICATION CASE — Nine-device storage
 Requirements REQ-FUN-019, REQ-INT-005.
-Prerequisites: all shipped CSVs and an isolated database.
+Prerequisites: the short CSV fixtures in FiveStack.Tests/Fixtures/SimulationData
+and an isolated database. LoggerIntegrationTests supplies both.
 Run HostPersistsDeviceReadingsCommandsResultsAndAlarms.
 Poll, unlock LabDoor, poll again, flush, close, then inspect SQLite.
 Expected: all nine telemetry source IDs and all four message types are present.
@@ -47,25 +49,26 @@ Recorded result: passed in the 351-case Release run.
 
 MANUAL CASE — Door control feedback
 Story US-03.
-Prerequisites: built WPF app, valid CSVs and Ready logging.
+Prerequisites: built WPF app, valid SimulationData files and working SQLite logging.
 Step once. Unlock, Lock, then Lock again.
 Expected: matching accepted result and state after each action; repeated Lock
 keeps the Locked state. Device health readings continue independently.
-Recorded result: not run on this branch.
+Recorded result: not run in this draft.
 
 MANUAL CASE — WPF logging and shutdown
 Requirements REQ-FUN-019, REQ-FUN-020, REQ-FUN-021, REQ-FUN-023.
-Prerequisites: built WPF app, local SQLite viewer and a writable test database.
+Prerequisites: built WPF app and a SQLite viewer connected to
+%LOCALAPPDATA%/FiveStack/SITE-07/activity.db.
 1. Step through readings, issue a door command, close, and reopen SQLite.
    Expect saved telemetry, command and result records from that session.
 2. Use a separate SQLite connection to hold an uncommitted write transaction.
    Step once and wait for the logging fault. Attempt another command and close.
    Expect rejected operation and an open window with unsaved messages.
 3. Roll back the external transaction. Select Retry logging, then close.
-   Expect Ready status, zero pending messages and successful close.
+   Expect the logging fault to clear, queued messages to save and close to succeed.
 Recorded result: not run. Capture screenshots, record actual rows and outcomes,
 and close the SQLite viewer when finished.
 
-Before Friday's walkthrough
-Transfer these cases to Russ's template, add the final commit and test laptop,
-run the two manual cases, and record actual results and any defects.
+Before the walkthrough
+Select four important cases for Russ's template. Add the build commit and test
+laptop, rehearse the selected tests, and record actual results and any defects.

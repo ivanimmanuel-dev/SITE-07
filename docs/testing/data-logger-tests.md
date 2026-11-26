@@ -1,64 +1,48 @@
-# T60 — DataLogger test plan and integration handoff
+# DataLogger test plan
 
-## Build and run
+## Run the checks
 
-Use .NET SDK 10 on Windows, from the solution root:
+Use Windows and the .NET 10 SDK, from the repository root:
 
-```text
-dotnet restore FiveStack.slnx
-dotnet build FiveStack.slnx --configuration Release --no-restore
-dotnet test FiveStack.slnx --configuration Release --no-build
-dotnet test FiveStack.slnx --configuration Release --filter FullyQualifiedName~DataLogger
+```powershell
+dotnet test FiveStack.slnx -c Release
+dotnet test FiveStack.slnx -c Release --filter "FullyQualifiedName~DataLogger|FullyQualifiedName~LoggerIntegrationTests"
 ```
 
-The test suite creates isolated temporary SQLite files; no production database or
-Microsoft account is needed. Explicitly blocking storage tests do not run in
-parallel with timing benchmarks. Raw local reports belong in ignored TestResults;
-the reviewed result summary is `data-logger-results.md`.
+Tests create temporary SQLite databases. Run the complete suite with a single MSTest worker when investigating contention on a busy machine:
 
-For a busy local machine, run the same suite and unchanged timing assertions with
-one worker: `dotnet test FiveStack.slnx --configuration Release --settings docs/testing/logger.runsettings`.
-The normal GitHub workflow has not been changed to use this setting.
+```powershell
+dotnet test FiveStack.slnx -c Release --settings docs/testing/single-worker.runsettings
+```
 
-## Automated acceptance coverage
+GitHub CI uses the normal parallel configuration. Store temporary output in the ignored `TestResults` folder. The [result summary](data-logger-results.md) records the earlier executions.
 
-| Case | Check | Expected outcome |
+## Automated coverage
+
+| Case | Check | Expected result |
 |---|---|---|
-| DL-01 | Publish 10 telemetry, 2 commands, 2 results, 2 alarm events | All 16 unique IDs, original timestamps/source/device/type and full concrete JSON are stored |
-| DL-02 | Close logger; create a new logger over the same database | Original records survive unchanged |
-| DL-03 | Replay an existing ID, including an altered payload | One row remains; existing contents are not overwritten |
-| DL-04 | Use a source containing quotes and SQL text | Text is stored literally; Messages table remains intact |
-| DL-05 | Block database directory creation or hold a real SQLite write lock | Logging faults; failed and later messages remain queued; close is refused |
-| DL-06 | Restore storage and request RetryAsync | Pending entries save before operation becomes available again |
-| DL-07 | Attach optional logger guard to SCADAController while faulted | Polling does not read another sample; commands are rejected without delivery to the device |
-| DL-08 | Block a worker write deliberately | Publish still returns; retry remains incomplete and operation paused until the backlog is saved |
-| DL-09 | Publish concurrently from 100 producers | Every distinct ID is stored through serialized access |
-| DL-10 | Make a status callback throw | Writes continue; callback error remains inspectable; no recursive log messages are emitted |
-| DL-11 | Mutate a command payload after Publish | Stored snapshot retains the contents as received |
+| DL-01 | Publish 10 telemetry, 2 commands, 2 results and 2 alarm events | All 16 unique IDs, original metadata and complete JSON saved |
+| DL-02 | Close and reopen the same database | Original records remain unchanged |
+| DL-03 | Replay an existing ID with an altered payload | Existing row kept; no duplicate or overwrite |
+| DL-04 | Use source text containing quotes and SQL | Text stored literally; table remains intact |
+| DL-05 | Block directory creation or hold a real SQLite write lock | Logging faults; messages remain queued and close is refused |
+| DL-06 | Restore storage and retry | Queue saved before operation resumes |
+| DL-07 | Poll or command through the guarded controller during a fault | No new sample consumed; command rejected before device delivery |
+| DL-08 | Deliberately block a worker write | Publish returns while the queue remains unsaved; retry waits for the backlog |
+| DL-09 | Publish from 100 concurrent producers | Every distinct ID saved through serialized access |
+| DL-10 | Throw from a status callback | Writes continue; callback error remains inspectable |
+| DL-11 | Mutate a payload after Publish | Stored snapshot keeps the received contents |
 
-## Interface and ownership
+`DataLoggerReceiverTests` covers reception and snapshots. `SqliteDataLoggerTests` and `DataLoggerAcceptanceTests` cover storage and recovery. `LoggerIntegrationTests` connects the logger to the nine-device host.
 
-T45 supplies `DataLoggerReceiver` and immutable `ReceivedMessage` snapshots.
-T53 supplies `IMessageStore`, `SqliteMessageStore`, `DataLogger`, status and the
-optional `ILoggingGuard`. Application code creates one bus, constructs the logger
-before polling, awaits successful initialization and injects it into the
-controller. Status callbacks run on the worker and must dispatch to WPF.
+## Manual console checks
 
-Stop message producers before TryCloseAsync. A false result means the application
-must remain open for storage repair/retry. A successful close flushes and
-unsubscribes. Never use receiver disposal as proof that records were saved.
-Pending messages are in memory; forced process termination loses unsaved records.
+Use the built WPF console and a SQLite viewer. Record the build commit, expected result, actual result and pass/fail for each check.
 
-## Work that still depends on the team
+1. Scan, issue a device command, then close. Reopen SQLite and inspect telemetry, command, result and alarm records from that session.
+2. Hold an uncommitted write transaction from a second SQLite connection. Scan again and wait for the logging fault.
+3. Check that scanning pauses, an attempted device action is rejected and closing leaves the window open with unsaved messages.
+4. Roll back the external transaction. Select Retry logging and check that the queued messages save before scanning resumes.
+5. Close, reopen the database and verify the saved IDs and payloads.
 
-These tests use the current shared bus/controller and temporary SQLite storage.
-They do not claim that the dashboard has a logging-status panel, Retry logging
-button or blocked-close dialog. The UI/composition owner must wire those surfaces
-to the implemented API and run manual application checks. T63 also depends on
-T58 and T62 on the board; its Test Plan Sampler and full Sprint 2 rehearsal are
-not marked complete here. Peer review is required before these PRs merge.
-
-Manual handoff scenarios: fail storage while polling; verify the displayed fault,
-paused controls and preserved readings; try closing and verify the window stays
-open; restore storage and retry; confirm polling resumes only after pending data
-is saved; reopen the database and inspect the saved IDs and payloads.
+The queue lives in memory until written; use normal close/retry during these checks.
