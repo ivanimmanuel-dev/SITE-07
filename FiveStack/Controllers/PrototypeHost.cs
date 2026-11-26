@@ -1,4 +1,5 @@
 using FiveStack.Alarms;
+using FiveStack.Logging;
 using FiveStack.Devices;
 using FiveStack.Messaging;
 using FiveStack.Simulation;
@@ -14,9 +15,14 @@ public sealed class PrototypeHost : IDisposable
     private readonly SimulationDataReader _input;
     private readonly IMonitoredDevice[] _devices;
 
-    public PrototypeHost(string? simulationDataDirectory = null)
+    public PrototypeHost(string? simulationDataDirectory = null, bool enableLogging = false, string? databasePath = null)
     {
         _input = new SimulationDataReader(simulationDataDirectory);
+        if (enableLogging)
+        {
+            Logger = new DataLogger(_bus, new SqliteMessageStore(databasePath));
+            Logger.FlushAsync().GetAwaiter().GetResult();
+        }
         AlarmManager = new AlarmManager(_bus);
 
         // AirQualitySensor comes before VentilationUnit so Automatic mode sees each new
@@ -34,8 +40,10 @@ public sealed class PrototypeHost : IDisposable
             new AlarmSystem(_input, _bus, AlarmManager)
         ];
 
-        Controller = new SCADAController(_bus, _devices);
+        Controller = new SCADAController(_bus, _devices, Logger);
     }
+
+    public DataLogger? Logger { get; }
 
     public SCADAController Controller { get; }
 
@@ -45,6 +53,8 @@ public sealed class PrototypeHost : IDisposable
 
     public void Dispose()
     {
+        if (Logger != null)
+            Logger.DisposeAsync().AsTask().GetAwaiter().GetResult();
         Controller.Dispose();
         for (int i = _devices.Length - 1; i >= 0; i--)
         {

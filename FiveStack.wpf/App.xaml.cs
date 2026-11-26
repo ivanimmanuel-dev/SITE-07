@@ -1,8 +1,9 @@
-﻿
+
 using System;
 using System.IO;
 using System.Windows;
 using FiveStack.Controllers;
+using FiveStack.Logging;
 using FiveStack.Devices;
 using FiveStack.Messaging;
 using FiveStack.Simulation;
@@ -14,8 +15,10 @@ namespace FiveStack.wpf
         private SimulationDataReader? _simulation;
         private LabDoor? _labDoor;
         private SCADAController? _controller;
+        private MessageBus? _bus;
+        private DataLogger? _logger;
 
-        protected override void OnStartup(StartupEventArgs e)
+        protected override async void OnStartup(StartupEventArgs e)
         {
             base.OnStartup(e);
 
@@ -29,6 +32,9 @@ namespace FiveStack.wpf
                     simulationDirectory);
 
                 var bus = new MessageBus();
+                _bus = bus;
+                _logger = new DataLogger(bus, new SqliteMessageStore());
+                await _logger.FlushAsync();
 
 
                 _labDoor = new LabDoor(_simulation, bus);
@@ -43,10 +49,10 @@ namespace FiveStack.wpf
                     {
                          _labDoor,
                        temperatureSensor
-                    });
+                    }, _logger);
 
 
-                var window = new MainWindow(_controller, _simulation);
+                var window = new MainWindow(_controller, _simulation, _logger);
 
                 MainWindow = window;
                 window.Show();
@@ -59,6 +65,8 @@ namespace FiveStack.wpf
                     MessageBoxButton.OK,
                     MessageBoxImage.Error);
 
+                if (_logger != null)
+                    await _logger.DisposeAsync();
                 Shutdown();
             }
         }
@@ -68,6 +76,7 @@ namespace FiveStack.wpf
             _controller?.Dispose();
             _labDoor?.Dispose();
             _simulation?.Dispose();
+            _bus?.Dispose();
 
             base.OnExit(e);
         }

@@ -1,4 +1,4 @@
-﻿<Window x:Class="FiveStack.wpf.MainWindow"
+<Window x:Class="FiveStack.wpf.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="FiveStack SCADA | Main Dashboard"
@@ -218,6 +218,15 @@
                                            FontWeight="Bold"/>
                             </StackPanel>
                         </Border>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource PanelStyle}" Margin="0,0,0,20">
+                    <StackPanel>
+                        <TextBlock x:Name="LoggingStatusText" Text="SQLite logging — starting"
+                                   Foreground="White" TextWrapping="Wrap" Margin="0,0,0,12"/>
+                        <Button Content="Retry logging" HorizontalAlignment="Left"
+                                Style="{StaticResource ActionButton}" Click="RetryLogging_Click"/>
                     </StackPanel>
                 </Border>
 

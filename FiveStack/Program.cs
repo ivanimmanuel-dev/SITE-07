@@ -3,7 +3,7 @@ using FiveStack.Controllers;
 using FiveStack.Devices;
 
 // One shared bus, the reader, nine devices and the controller, created in startup order.
-using var host = new PrototypeHost();
+using var host = new PrototypeHost(enableLogging: true);
 var controller = host.Controller;
 
 controller.TelemetryReceived += record =>
@@ -32,7 +32,7 @@ controller.CommandCompleted += result =>
     }
 };
 
-Console.WriteLine("FiveStack - Sprint 1 terminal demonstration");
+Console.WriteLine("SITE-07 SCADA simulation");
 Console.WriteLine("Uses CSV input and the shared MessageBus.");
 Console.WriteLine("Choose 1 to read the next CSV rows once, or 11 to poll once per second.");
 Console.WriteLine("Readings must arrive before a device accepts commands.");
@@ -54,6 +54,8 @@ while (true)
     Console.WriteLine("12 - Acknowledge retained alarms");
     Console.WriteLine("13 - Reset cleared and acknowledged alarms");
     Console.WriteLine("14 - Show retained alarms");
+    Console.WriteLine("15 - Retry logging");
+    Console.WriteLine("16 - Show logging status");
     Console.WriteLine("0 - Exit");
     Console.Write("Choose: ");
 
@@ -61,7 +63,12 @@ while (true)
 
     if (choice is null || choice.Trim() == "0")
     {
-        break;
+        if (await host.Logger!.TryCloseAsync())
+            break;
+        Console.WriteLine("Cannot close while messages are unsaved. Restore storage and choose 15 to retry.");
+        if (choice is null)
+            await Task.Delay(1000);
+        continue;
     }
 
     try
@@ -115,6 +122,12 @@ while (true)
                 controller.SendCommand(AlarmSystem.Id, "Reset");
                 break;
             case "14":
+                break;
+            case "15":
+                Console.WriteLine(await host.Logger!.RetryAsync() ? "Logging restored." : host.Logger.Error);
+                break;
+            case "16":
+                Console.WriteLine($"[LOGGING] Ready: {host.Logger!.CanOperate} | Pending: {host.Logger.PendingCount} | Error: {host.Logger.Error}");
                 break;
             default:
                 Console.WriteLine("Choose an option from the menu.");

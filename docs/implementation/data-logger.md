@@ -44,3 +44,24 @@ Implementation notes: Microsoft.Data.Sqlite's async ADO methods execute synchron
 so this implementation uses a dedicated Task worker, not async-named database APIs.
 See https://learn.microsoft.com/dotnet/standard/data/sqlite/async and
 https://learn.microsoft.com/dotnet/standard/data/sqlite/parameters.
+
+
+## Application integration
+
+The console starts PrototypeHost with logging enabled. Option 16 shows logger
+readiness and pending messages. Option 15 retries storage. Exit waits for pending
+messages and stays in the console when storage cannot save them.
+
+WPF creates the logger before the devices and passes it to SCADAController.
+The dashboard shows SQLite status and offers Retry logging. Closing stops the
+simulation, waits for reader work, and drains the logger before releasing the
+controller, devices, input and bus. If writes fail, the window stays open for retry.
+
+The database defaults to %LOCALAPPDATA%/FiveStack/SITE-07/activity.db.
+PrototypeHost accepts an explicit databasePath for isolated integration checks.
+Its existing default keeps logging disabled for callers that only need device
+simulation. Both application entry points enable logging.
+
+Run LoggerIntegrationTests to verify all nine device sources and all four message
+types are saved through the host, and that startup storage failure blocks polling
+until retry succeeds. WPF still displays LabDoor and TemperatureSensor.
