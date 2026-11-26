@@ -1,10 +1,50 @@
 # SITE-07
 
-SITE-07 is FiveStack's monitoring and control application for a simulated research facility. Its WPF operator console brings nine devices, equipment controls and retained alarms onto one screen. A shared MessageBus connects the SCADA modules, and DataLogger records readings, commands, results and alarm changes in SQLite.
+<p align="center">
+  <img src="FiveStack.wpf/Assets/logo.png" alt="SITE-07" width="128" />
+</p>
+
+<p align="center">
+  <strong>Monitor. Contain. Control.</strong>
+</p>
+
+Keep the facility in view. SITE-07 brings environmental readings, equipment controls and alarms into one operator console, so you can see what needs attention and respond from the same screen.
 
 ![SITE-07 operator console](docs/design/console-temperature-alarm.png)
 
-## Build and run
+### The facility at a glance
+
+Watch temperature, pressure and air quality alongside the systems that support the facility. Each of the nine devices shows its reading, availability and condition, with alarm limits beside the value.
+
+If a device loses signal, its last valid reading stays visible with the time it was taken. A fault identifies the affected device and its cause.
+
+### Control the equipment
+
+Lock the lab door, adjust ventilation, start the generator or switch emergency lighting on. The selected setting stays visible, and each action returns feedback showing whether it was accepted or why it was rejected.
+
+Ventilation can follow air quality in **Auto** or use a speed you choose in **Manual**. Fire suppression must be armed before activation, with a separate confirmation before the command is sent.
+
+### Follow an alarm through to reset
+
+Flashing lamps draw attention to active reading alarms that have not been acknowledged. The alarm panel keeps each source visible as its condition changes.
+
+**Acknowledge all** records that you have seen the alarms. Once their conditions have recovered, every alarm is acknowledged and all devices are Online with valid readings, **Reset** clears the retained records. If reset is blocked, the console explains why.
+
+### Keep a record of what happened
+
+Readings, commands, results and alarm changes are saved in SQLite. The event log shows recent activity while you work.
+
+If storage fails, the console holds scanning and keeps unsaved messages queued. Restore storage and select **Retry logging** to save them and continue. Closing waits for those messages to be saved.
+
+## Try SITE-07
+
+Press **Run** to begin scanning. Use **Hold** to pause on a condition or **Step** to advance one sample at a time.
+
+The included two-minute scenario starts with normal conditions, then introduces a lost signal, rising temperature, an actuator fault, a pressure drop and an air-quality alarm. Try a device control, acknowledge an alarm and follow its recovery. Select **Auto** on ventilation to see it respond to changing air quality.
+
+**Rewind** returns the inputs to their first sample while keeping equipment settings and retained alarms. Restart the application to restore the initial settings.
+
+## Run locally
 
 Use Windows and the **.NET 10 SDK**. From the repository root:
 
@@ -13,79 +53,42 @@ dotnet build FiveStack.slnx -c Release
 dotnet run --project FiveStack.wpf -c Release --no-build
 ```
 
-Press **Run** to read all nine devices once per second. **Hold** pauses scanning, **Step** reads one sample from each device, and **Rewind** returns the input files to their first row. Rewind keeps equipment settings and retained alarms; restarting the application restores the initial settings.
+The database is created automatically at `%LOCALAPPDATA%\FiveStack\SITE-07\activity.db`.
 
-Each device row shows its reading, availability, condition and setting. Use the named buttons to operate the six controllable devices. Temperature, pressure and air quality are read-only. Fire suppression must be armed before activation, and activation requires confirmation.
-
-An unavailable device keeps its last valid reading and time in grey. Faults show a short cause; hover over the condition for the file path and details. Active reading alarms flash until acknowledged; recovered conditions use an amber frame. Acknowledge records that the operator has seen the alarm; Reset removes it after its condition has recovered. Reset also requires acknowledgement and valid Online readings from all nine devices.
-
-SQLite is created automatically at:
-
-```text
-%LOCALAPPDATA%\FiveStack\SITE-07\activity.db
-```
-
-A logging failure pauses scanning and blocks device actions. After restoring storage, select **Retry logging** to save the waiting messages and resume. The window stays open if messages cannot be saved during shutdown.
-
-## Try the demonstration
-
-The files in `FiveStack/SimulationData` contain a 120-sample scenario. At one sample per second, it repeats every two minutes.
-
-| Sample | Event |
-|---|---|
-| 1–20 | All devices normal |
-| 21–28 | Emergency lighting loses signal |
-| 42–52 | Temperature rises above 30 °C |
-| 61–63 | Lab door actuator reports a fault |
-| 79–86 | Pressure drops below 95 kPa |
-| 101–108 | Air quality rises above 1000 ppm |
-
-Try unlocking the door, starting the generator or switching the lighting on. Select **Auto** on ventilation to see its speed change from 30% to 80% when air quality exceeds 1000 ppm. Use the alarm panel to acknowledge a condition, observe why Reset is blocked, then reset once every source has recovered.
-
-## Prepare a standalone build
-
-Publish the console before a demonstration:
+## Build a standalone copy
 
 ```powershell
 dotnet publish FiveStack.wpf -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o Release
 ```
 
-Copy the complete `Release` folder to the demo laptop and run `FiveStack.wpf.exe` from that folder. Keep `SimulationData` beside the executable. This build includes the runtime for 64-bit Windows and runs without an IDE.
+Copy the complete `Release` folder to a 64-bit Windows laptop and open `FiveStack.wpf.exe`. Keep `SimulationData` beside it. This build includes the runtime and runs without an IDE.
 
-## Run the tests
+## Technology
+
+Built with C#, .NET 10 and WPF. A shared publish/subscribe MessageBus connects the SCADA modules, ventilation uses separate Manual and Automatic strategies, and Microsoft.Data.Sqlite provides persistent message storage.
+
+Devices read looped CSV inputs from `FiveStack/SimulationData` for repeatable facility scenarios. Automated integration tests use separate short fixtures in `FiveStack.Tests/Fixtures/SimulationData`.
+
+## Checks
 
 ```powershell
 dotnet test FiveStack.slnx -c Release
 ```
 
-The suite covers device behavior, CSV validation and replay, message delivery, command routing, ventilation modes, retained alarms and SQLite persistence/recovery. GitHub Actions builds and tests pull requests and changes pushed to `master`.
+Tests cover the devices, input validation, message delivery, command routing, ventilation modes, retained alarms and SQLite recovery. GitHub Actions builds and tests pull requests and updates to `master`.
 
-Integration tests use the short inputs in `FiveStack.Tests/Fixtures/SimulationData`; the application uses the longer demonstration files. Focused test instructions and dated results are in [docs/testing](docs/testing/). Temporary test output belongs in the ignored `TestResults` folder.
-
-## Use the terminal checks
-
-The terminal prototype provides quick checks of the shared backend:
+The terminal prototype is available for backend checks:
 
 ```powershell
 dotnet run --project FiveStack -- FiveStack.Tests/Fixtures/SimulationData
 ```
 
-This command uses the short test replay. Leave off the folder argument to use the demonstration scenario. See [terminal checks](docs/testing/terminal-checks.md) for the menu and expected results.
+See [terminal checks](docs/testing/terminal-checks.md) for its menu and expected results.
 
-## Find the code
+## Project notes
 
-| Location | Contents |
-|---|---|
-| `FiveStack.wpf/` | Operator console, view model, dialogs and theme |
-| `FiveStack/Devices/` | Three sensors, six controllable devices and ventilation strategies |
-| `FiveStack/Controllers/` | Controller interface, command routing, polling and terminal startup |
-| `FiveStack/Messaging/` | Shared message records and publish/subscribe bus |
-| `FiveStack/Alarms/` | Retained source alarms and acknowledgement/reset rules |
-| `FiveStack/Simulation/` | CSV reader and input contracts |
-| `FiveStack/Logging/` | Message snapshots, background writes and SQLite storage |
-| `FiveStack.Tests/` | Automated tests and their fixtures |
-| `docs/design/` | Module behavior, interfaces and dashboard screenshots |
-| `docs/implementation/` | Notes for connecting and using the modules |
-| `docs/testing/` | Test instructions, walkthrough draft and recorded results |
+The operator console is in `FiveStack.wpf`, the SCADA modules are in `FiveStack`, and automated tests are in `FiveStack.Tests`.
 
-For the shared flow, start with the [controller](docs/design/scada-controller.md), [MessageBus](docs/implementation/message-bus.md), [input reader](docs/design/simulation-data-reader.md), [alarm handling](docs/implementation/alarm-system.md) and [logger](docs/implementation/data-logger.md).
+See the [console design](docs/design/main-dashboard.md), [module designs](docs/design/), [implementation notes](docs/implementation/) and [test records](docs/testing/) for the supporting details.
+
+FiveStack · CSCN72030 · Group 7
