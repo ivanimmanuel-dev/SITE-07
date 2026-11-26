@@ -191,6 +191,7 @@ public sealed class EmergencyLighting : IControllableDevice
         Value = sample.Value,
         Unit = Unit,
         OperatingStatus = sample.OperatingStatus,
+        Reason = sample.Error,
         LocalAlarmState = _alarm,
         ControlState = _controlState
     };

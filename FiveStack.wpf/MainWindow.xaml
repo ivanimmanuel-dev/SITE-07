@@ -1,438 +1,741 @@
 <Window x:Class="FiveStack.wpf.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="FiveStack SCADA | Main Dashboard"
+        xmlns:theme="clr-namespace:FiveStack.wpf.Theme"
+        Title="SITE-07"
+        Icon="pack://application:,,,/FiveStack.wpf;component/Assets/logo.ico"
         Width="1440"
-        Height="900"
-        MinWidth="1050"
-        MinHeight="700"
-        Background="#0B1220"
-        WindowStartupLocation="CenterScreen">
+        Height="860"
+        MinWidth="1280"
+        MinHeight="720"
+        Background="{StaticResource BgBrush}"
+        Foreground="{StaticResource TextBrush}"
+        FontFamily="{StaticResource InstrumentFont}"
+        FontSize="12.5"
+        TextOptions.TextFormattingMode="Display"
+        UseLayoutRounding="True">
 
     <Window.Resources>
-        <SolidColorBrush x:Key="PanelBrush" Color="#14243B"/>
+        <!-- Shared columns for the table header and every device row -->
+        <!-- Each column is its widest content plus the same gutter (about 31 px), so the space
+             between every pair of columns is equal. The screen scales uniformly, so the gutters
+             stay equal at any window size; COMMANDS takes whatever is left at the end.
+             Widest content: "Emergency Lighting", "Offline" with its icon, "Last valid 00:00:00",
+             the limits bar, "Invalid data, row 63", "Acknowledged". -->
+        <GridLength x:Key="ColDevice">146</GridLength>
+        <GridLength x:Key="ColHealth">67</GridLength>
+        <GridLength x:Key="ColReading">97</GridLength>
+        <GridLength x:Key="ColLimits">103</GridLength>
+        <GridLength x:Key="ColCondition">121</GridLength>
+        <GridLength x:Key="ColSetting">102</GridLength>
+        <GridLength x:Key="ColCommands">*</GridLength>
 
-        <Style x:Key="PanelStyle" TargetType="Border">
-            <Setter Property="Background" Value="{StaticResource PanelBrush}"/>
-            <Setter Property="CornerRadius" Value="10"/>
-            <Setter Property="Padding" Value="18"/>
-        </Style>
+        <!-- ============ Annunciator lamp ============
+             flashing = not acknowledged, steady = acknowledged,
+             lit red = bad reading, hatched = no signal, amber = recovered -->
+        <DataTemplate x:Key="LampTemplate">
+            <Border Background="{StaticResource LampHousingBrush}" Padding="3" Margin="0,0,8,0" Height="48">
+                <Grid>
+                    <Rectangle x:Name="Off" Fill="{StaticResource LampOffBrush}"/>
+                    <Rectangle x:Name="Lit" Fill="{StaticResource LampRedBrush}" Opacity="0"/>
+                    <Rectangle Fill="{StaticResource LampGlassBrush}"/>
+                    <Border x:Name="Frame" BorderBrush="{StaticResource EdgeBrush}" BorderThickness="1"/>
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                        <TextBlock x:Name="LampName" Text="{Binding Lamp}" FontWeight="Bold" FontSize="13"
+                                   HorizontalAlignment="Center" Foreground="{StaticResource FaintBrush}"/>
+                        <TextBlock x:Name="LampState" Text="{Binding LampText}" FontSize="10.5"
+                                   HorizontalAlignment="Center" Foreground="{StaticResource DimBrush}"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding LampText}" Value="">
+                    <Setter TargetName="LampState" Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding State}" Value="Normal">
+                    <Setter TargetName="LampName" Property="Foreground" Value="{StaticResource DimBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding State}" Value="Unacked">
+                    <Setter TargetName="Lit" Property="Opacity" Value="1"/>
+                    <Setter TargetName="LampName" Property="Foreground" Value="{StaticResource WhiteBrush}"/>
+                    <Setter TargetName="LampState" Property="Foreground" Value="{StaticResource WhiteBrush}"/>
+                    <Setter TargetName="LampState" Property="FontWeight" Value="SemiBold"/>
+                    <Setter TargetName="Frame" Property="BorderBrush" Value="{StaticResource AlarmBrush}"/>
+                </DataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding State}" Value="Unacked"/>
+                        <Condition Binding="{Binding DataContext.FlashOn, RelativeSource={RelativeSource AncestorType=Window}}" Value="False"/>
+                    </MultiDataTrigger.Conditions>
+                    <Setter TargetName="Lit" Property="Opacity" Value="0.15"/>
+                </MultiDataTrigger>
+                <DataTrigger Binding="{Binding State}" Value="Acked">
+                    <Setter TargetName="Lit" Property="Opacity" Value="0.5"/>
+                    <Setter TargetName="Frame" Property="BorderBrush" Value="{StaticResource AlarmBrush}"/>
+                    <Setter TargetName="LampName" Property="Foreground" Value="{StaticResource WhiteBrush}"/>
+                    <Setter TargetName="LampState" Property="Foreground" Value="{StaticResource WhiteBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding State}" Value="SignalUnacked">
+                    <Setter TargetName="Off" Property="Fill" Value="{StaticResource HatchBrush}"/>
+                    <Setter TargetName="Frame" Property="BorderBrush" Value="{StaticResource AlarmBrush}"/>
+                    <Setter TargetName="Frame" Property="BorderThickness" Value="2"/>
+                    <Setter TargetName="LampName" Property="Foreground" Value="{StaticResource TextBrush}"/>
+                    <Setter TargetName="LampState" Property="Foreground" Value="{StaticResource TextBrush}"/>
+                    <Setter TargetName="LampState" Property="FontWeight" Value="SemiBold"/>
+                </DataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding State}" Value="SignalUnacked"/>
+                        <Condition Binding="{Binding DataContext.FlashOn, RelativeSource={RelativeSource AncestorType=Window}}" Value="False"/>
+                    </MultiDataTrigger.Conditions>
+                    <Setter TargetName="Frame" Property="BorderBrush" Value="{StaticResource EdgeBrush}"/>
+                </MultiDataTrigger>
+                <DataTrigger Binding="{Binding State}" Value="SignalAcked">
+                    <Setter TargetName="Off" Property="Fill" Value="{StaticResource HatchBrush}"/>
+                    <Setter TargetName="Frame" Property="BorderBrush" Value="{StaticResource AlarmBrush}"/>
+                    <Setter TargetName="Frame" Property="BorderThickness" Value="2"/>
+                    <Setter TargetName="LampName" Property="Foreground" Value="{StaticResource TextBrush}"/>
+                    <Setter TargetName="LampState" Property="Foreground" Value="{StaticResource TextBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding State}" Value="Recovered">
+                    <Setter TargetName="Frame" Property="BorderBrush" Value="{StaticResource ClearedBrush}"/>
+                    <Setter TargetName="Frame" Property="BorderThickness" Value="2"/>
+                    <Setter TargetName="LampName" Property="Foreground" Value="{StaticResource ClearedBrush}"/>
+                    <Setter TargetName="LampState" Property="Foreground" Value="{StaticResource ClearedBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding State}" Value="AwaitingReset">
+                    <Setter TargetName="Frame" Property="BorderBrush" Value="{StaticResource ClearedDimBrush}"/>
+                    <Setter TargetName="Frame" Property="BorderThickness" Value="2"/>
+                    <Setter TargetName="LampName" Property="Foreground" Value="{StaticResource DimBrush}"/>
+                    <Setter TargetName="LampState" Property="Foreground" Value="{StaticResource DimBrush}"/>
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
 
-        <Style x:Key="HeadingStyle" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="White"/>
-            <Setter Property="FontSize" Value="17"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-        </Style>
+        <!-- ============ One command in a row ============ -->
+        <DataTemplate x:Key="CommandTemplate">
+            <Grid>
+                <Button x:Name="Plain" Content="{Binding Label}" Command="{Binding Command}" Tag="{Binding IsActive}"
+                        ToolTip="{Binding DisabledReason}" ToolTipService.ShowOnDisabled="True" Margin="-1,3,0,3"/>
+                <Button x:Name="Danger" Content="{Binding Label}" Command="{Binding Command}" Tag="{Binding IsActive}"
+                        Style="{StaticResource DangerButton}" Visibility="Collapsed"
+                        ToolTip="{Binding DisabledReason}" ToolTipService.ShowOnDisabled="True" Margin="-1,3,0,3"/>
+                <StackPanel x:Name="Speed" Orientation="Horizontal" Margin="8,3,0,3" Visibility="Collapsed">
+                    <TextBox Width="40" Text="{Binding SpeedText, UpdateSourceTrigger=PropertyChanged}"
+                             IsEnabled="{Binding IsEnabled, ElementName=SpeedSet}"
+                             ToolTip="{Binding DisabledReason}" ToolTipService.ShowOnDisabled="True"
+                             AutomationProperties.Name="Ventilation speed percent">
+                        <TextBox.InputBindings>
+                            <KeyBinding Key="Enter" Command="{Binding Command}"/>
+                        </TextBox.InputBindings>
+                    </TextBox>
+                    <TextBlock Text="%" Style="{StaticResource Label}" VerticalAlignment="Center" Margin="4,0,5,0"/>
+                    <Button x:Name="SpeedSet" Content="{Binding Label}" Command="{Binding Command}"
+                            ToolTip="{Binding DisabledReason}" ToolTipService.ShowOnDisabled="True"/>
+                </StackPanel>
+            </Grid>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsDangerous}" Value="True">
+                    <Setter TargetName="Plain" Property="Visibility" Value="Collapsed"/>
+                    <Setter TargetName="Danger" Property="Visibility" Value="Visible"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsSpeedInput}" Value="True">
+                    <Setter TargetName="Plain" Property="Visibility" Value="Collapsed"/>
+                    <Setter TargetName="Speed" Property="Visibility" Value="Visible"/>
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
 
-        <Style x:Key="ActionButton" TargetType="Button">
-            <Setter Property="Background" Value="#2563EB"/>
-            <Setter Property="Foreground" Value="White"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Padding" Value="15,10"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Margin" Value="0,0,10,0"/>
-        </Style>
+        <!-- ============ Device row (REQ-USE-001) ============ -->
+        <DataTemplate x:Key="DeviceRowTemplate">
+            <Border x:Name="RowBg" Background="Transparent" BorderBrush="{StaticResource EdgeBrush}"
+                    BorderThickness="0,0,0,1" Padding="14,4" MinHeight="44">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="{StaticResource ColDevice}"/>
+                        <ColumnDefinition Width="{StaticResource ColHealth}"/>
+                        <ColumnDefinition Width="{StaticResource ColReading}"/>
+                        <ColumnDefinition Width="{StaticResource ColLimits}"/>
+                        <ColumnDefinition Width="{StaticResource ColCondition}"/>
+                        <ColumnDefinition Width="{StaticResource ColSetting}"/>
+                        <ColumnDefinition Width="{StaticResource ColCommands}"/>
+                    </Grid.ColumnDefinitions>
 
-        <Style TargetType="DataGrid">
-            <Setter Property="Background" Value="#172337"/>
-            <Setter Property="Foreground" Value="White"/>
-            <Setter Property="RowBackground" Value="#172337"/>
-            <Setter Property="AlternatingRowBackground" Value="#20314A"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="HorizontalGridLinesBrush" Value="#334155"/>
-            <Setter Property="VerticalGridLinesBrush" Value="#334155"/>
-            <Setter Property="RowHeight" Value="40"/>
-        </Style>
+                    <!-- Device -->
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
+                        <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold"/>
+                        <TextBlock Text="{Binding Measures}" Style="{StaticResource Label}" FontWeight="Normal"
+                                   Visibility="{Binding HasMeasures, Converter={StaticResource BoolToVis}}"/>
+                    </StackPanel>
 
-        <Style TargetType="DataGridColumnHeader">
-            <Setter Property="Background" Value="#243650"/>
-            <Setter Property="Foreground" Value="#93C5FD"/>
-            <Setter Property="Padding" Value="10"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-        </Style>
+                    <!-- Health -->
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center">
+                        <theme:StateIcon Kind="{Binding HealthIcon}" Gap="6" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="HealthText" Text="{Binding HealthText}" VerticalAlignment="Center"/>
+                    </StackPanel>
 
-        <Style TargetType="DataGridCell">
-            <Setter Property="Foreground" Value="White"/>
-            <Setter Property="Padding" Value="10,5"/>
-        </Style>
+                    <!-- Reading -->
+                    <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                            <TextBlock x:Name="Value" Text="{Binding ValueText}" FontSize="19" FontWeight="SemiBold"/>
+                            <TextBlock Text="{Binding UnitText}" FontSize="12" Foreground="{StaticResource DimBrush}"
+                                       VerticalAlignment="Bottom" Margin="3,0,0,3"/>
+                        </StackPanel>
+                        <TextBlock Text="{Binding Updated}" Style="{StaticResource Label}" FontWeight="Normal" FontSize="10.5"
+                                   HorizontalAlignment="Center"
+                                   Visibility="{Binding HasUpdated, Converter={StaticResource BoolToVis}}"/>
+                    </StackPanel>
+
+                    <!-- Limits -->
+                    <theme:RangeBar x:Name="Range" Grid.Column="3" Margin="15,0" VerticalAlignment="Center"
+                                    Minimum="{Binding ScaleMin}" Maximum="{Binding ScaleMax}"
+                                    Low="{Binding Low}" High="{Binding High}" Value="{Binding Value}"
+                                    Foreground="{StaticResource TextBrush}"/>
+
+                    <!-- Condition -->
+                    <!-- Heading, icon-and-condition pair and note all share the column's centre line. -->
+                    <StackPanel Grid.Column="4" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                Background="Transparent" ToolTip="{Binding ConditionToolTip}">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                            <theme:StateIcon Kind="{Binding ConditionIcon}" Gap="7" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="ConditionTitle" Text="{Binding ConditionTitle}"
+                                       Foreground="{StaticResource DimBrush}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <TextBlock x:Name="ConditionNote" Text="{Binding ConditionNote}"
+                                   Style="{StaticResource Label}" FontWeight="Normal" FontSize="10.5"
+                                   HorizontalAlignment="Center"/>
+                    </StackPanel>
+
+                    <!-- Setting -->
+                    <TextBlock Grid.Column="5" Text="{Binding SettingText}" VerticalAlignment="Center"
+                               HorizontalAlignment="Center" TextAlignment="Center" TextTrimming="CharacterEllipsis"/>
+
+                    <!-- Commands -->
+                    <ItemsControl Grid.Column="6" ItemsSource="{Binding Controls}" VerticalAlignment="Center"
+                                  ItemTemplate="{StaticResource CommandTemplate}" Focusable="False" Margin="16,0,0,0">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                    <TextBlock x:Name="ReadOnly" Grid.Column="6" Text="Read only" Style="{StaticResource Label}" Margin="15,0,0,0"
+                               FontWeight="Normal" Foreground="{StaticResource FaintBrush}" VerticalAlignment="Center"
+                               Visibility="Collapsed"/>
+                </Grid>
+            </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding HasControls}" Value="False">
+                    <Setter TargetName="ReadOnly" Property="Visibility" Value="Visible"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding ValueText}" Value="No reading">
+                    <Setter TargetName="Value" Property="FontSize" Value="14"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding ConditionNote}" Value="">
+                    <Setter TargetName="ConditionNote" Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
+                <Trigger SourceName="RowBg" Property="IsMouseOver" Value="True">
+                    <Setter TargetName="RowBg" Property="Background" Value="{StaticResource RowHoverBrush}"/>
+                </Trigger>
+                <DataTrigger Binding="{Binding State}" Value="Unacked">
+                    <Setter TargetName="RowBg" Property="Background" Value="{StaticResource AlarmRowBrush}"/>
+                    <Setter TargetName="ConditionTitle" Property="Foreground" Value="{StaticResource AlarmTextBrush}"/>
+                    <Setter TargetName="ConditionTitle" Property="FontWeight" Value="SemiBold"/>
+                    <Setter TargetName="Value" Property="Foreground" Value="{StaticResource AlarmTextBrush}"/>
+                    <Setter TargetName="Range" Property="Foreground" Value="{StaticResource AlarmTextBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding State}" Value="Acked">
+                    <Setter TargetName="ConditionTitle" Property="Foreground" Value="{StaticResource AlarmTextBrush}"/>
+                    <Setter TargetName="ConditionTitle" Property="FontWeight" Value="SemiBold"/>
+                    <Setter TargetName="Value" Property="Foreground" Value="{StaticResource AlarmTextBrush}"/>
+                    <Setter TargetName="Range" Property="Foreground" Value="{StaticResource AlarmTextBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding State}" Value="SignalUnacked">
+                    <Setter TargetName="RowBg" Property="Background" Value="{StaticResource HatchBrush}"/>
+                    <Setter TargetName="ConditionTitle" Property="Foreground" Value="{StaticResource AlarmTextBrush}"/>
+                    <Setter TargetName="ConditionTitle" Property="FontWeight" Value="SemiBold"/>
+                    <Setter TargetName="Value" Property="Foreground" Value="{StaticResource DimBrush}"/>
+                    <Setter TargetName="Range" Property="Foreground" Value="{StaticResource DimBrush}"/>
+                    <Setter TargetName="HealthText" Property="FontWeight" Value="SemiBold"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding State}" Value="SignalAcked">
+                    <Setter TargetName="RowBg" Property="Background" Value="{StaticResource HatchBrush}"/>
+                    <Setter TargetName="ConditionTitle" Property="Foreground" Value="{StaticResource AlarmTextBrush}"/>
+                    <Setter TargetName="Value" Property="Foreground" Value="{StaticResource DimBrush}"/>
+                    <Setter TargetName="Range" Property="Foreground" Value="{StaticResource DimBrush}"/>
+                    <Setter TargetName="HealthText" Property="FontWeight" Value="SemiBold"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding State}" Value="Recovered">
+                    <Setter TargetName="ConditionTitle" Property="Foreground" Value="{StaticResource ClearedBrush}"/>
+                    <Setter TargetName="ConditionTitle" Property="FontWeight" Value="SemiBold"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding State}" Value="AwaitingReset">
+                    <Setter TargetName="ConditionTitle" Property="Foreground" Value="{StaticResource ClearedDimBrush}"/>
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
     </Window.Resources>
 
-    <Grid>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="215"/>
-            <ColumnDefinition Width="*"/>
-        </Grid.ColumnDefinitions>
+    <!-- The whole screen is designed at 1280 x 720 and scaled uniformly to the window. -->
+    <Grid x:Name="Viewport" ClipToBounds="True">
+        <Grid x:Name="Screen" KeyboardNavigation.TabNavigation="Local">
+            <Grid.LayoutTransform>
+                <ScaleTransform x:Name="ScreenScale" ScaleX="1" ScaleY="1"/>
+            </Grid.LayoutTransform>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
 
-        <!-- SIDEBAR -->
-        <Border Grid.Column="0" Background="#101D30">
-            <StackPanel Margin="20">
-                <TextBlock Text="FIVESTACK"
-                           FontSize="23"
-                           FontWeight="Bold"
-                           Foreground="#38BDF8"
-                           Margin="0,15,0,4"/>
-
-                <TextBlock Text="SCADA CONTROL"
-                           Foreground="#94A3B8"
-                           FontSize="11"
-                           Margin="0,0,0,35"/>
-
-                <Border Background="#1D3B60"
-                        CornerRadius="6"
-                        Padding="12">
-                    <TextBlock Text="▦  Dashboard"
-                               Foreground="White"
-                               FontWeight="Bold"/>
-                </Border>
-
-                <TextBlock Text="◉  Device Monitoring"
-                           Foreground="#CBD5E1"
-                           Margin="12,25,0,0"/>
-
-                <TextBlock Text="⚠  Alarm Monitoring"
-                           Foreground="#CBD5E1"
-                           Margin="12,25,0,0"/>
-
-                <TextBlock Text="▣  Operator Controls"
-                           Foreground="#CBD5E1"
-                           Margin="12,25,0,0"/>
-
-                <TextBlock Text="≡  Event Log"
-                           Foreground="#CBD5E1"
-                           Margin="12,25,0,0"/>
-
-                <Border Background="#172337"
-                        CornerRadius="8"
-                        Padding="12"
-                        Margin="0,60,0,0">
-                    <StackPanel>
-                        <TextBlock Text="SYSTEM CONNECTION"
-                                   Foreground="#94A3B8"
-                                   FontSize="10"/>
-
-                        <TextBlock Text="Awaiting telemetry"
-                                   Foreground="#FBBF24"
-                                   Margin="0,8,0,0"/>
-                    </StackPanel>
-                </Border>
-            </StackPanel>
-        </Border>
-
-        <!-- MAIN CONTENT -->
-        <ScrollViewer Grid.Column="1"
-                      VerticalScrollBarVisibility="Auto">
-            <StackPanel Margin="25">
-
-                <!-- HEADER -->
-                <Grid Margin="0,0,0,20">
+            <!-- ===================== HEADER ===================== -->
+            <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource EdgeBrush}"
+                    BorderThickness="0,0,0,1" Padding="16,0">
+                <Grid Height="54">
                     <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
 
-                    <StackPanel>
-                        <TextBlock Text="Main Dashboard"
-                                   Foreground="White"
-                                   FontSize="28"
-                                   FontWeight="Bold"/>
-
-                        <TextBlock Text="Industrial monitoring and control overview"
-                                   Foreground="#94A3B8"
-                                   Margin="0,6,0,0"/>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Image Source="{StaticResource LogoImage}" Width="36" Height="36" VerticalAlignment="Center"
+                               RenderOptions.BitmapScalingMode="HighQuality"/>
+                        <TextBlock Text="SITE-07" FontSize="21" FontWeight="Bold" VerticalAlignment="Center" Margin="12,0,0,0"
+                                   LineHeight="21" LineStackingStrategy="BlockLineHeight"/>
                     </StackPanel>
 
-                    <Button Grid.Column="1"
-                            Content="REFRESH DATA"
-                            Style="{StaticResource ActionButton}"
-                            Click="Refresh_Click"
-                            VerticalAlignment="Center"/>
-                </Grid>
-
-                <!-- SIMULATION CONTROL CENTER -->
-                <Border Style="{StaticResource PanelStyle}"
-                        Margin="0,0,0,20">
-                    <StackPanel>
-                        <Grid Margin="0,0,0,14">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-
-                            <StackPanel>
-                                <TextBlock Text="SIMULATION CONTROL CENTER"
-                                           Style="{StaticResource HeadingStyle}"/>
-
-                                <TextBlock Text="Demonstrate live telemetry using CSV simulation data"
-                                           Foreground="#94A3B8"
-                                           Margin="0,6,0,0"/>
-                            </StackPanel>
-
-                            <Border Grid.Column="1"
-                                    Background="#243650"
-                                    CornerRadius="5"
-                                    Padding="10,5">
-                                <TextBlock Text="DEMO MODE"
-                                           Foreground="#FBBF24"
-                                           FontWeight="Bold"
-                                           FontSize="11"/>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <!-- Badges appear after the first scan; before that nothing has been checked. -->
+                        <StackPanel Orientation="Horizontal" Margin="0,0,24,0"
+                                    Visibility="{Binding HasScanned, Converter={StaticResource BoolToVis}}">
+                            <Border Margin="0,0,8,0">
+                                <Border.Style>
+                                    <Style TargetType="Border" BasedOn="{StaticResource Chip}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding AlarmBadgeState}" Value="Unacked">
+                                                <Setter Property="Background" Value="{StaticResource AlarmBrush}"/>
+                                                <Setter Property="BorderBrush" Value="{StaticResource AlarmBrush}"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding AlarmBadgeState}" Value="Acked">
+                                                <Setter Property="BorderBrush" Value="{StaticResource AlarmBrush}"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding AlarmBadgeState}" Value="Recovered">
+                                                <Setter Property="BorderBrush" Value="{StaticResource ClearedBrush}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <theme:StateIcon Gap="7" VerticalAlignment="Center">
+                                        <theme:StateIcon.Style>
+                                            <Style TargetType="theme:StateIcon">
+                                                <Setter Property="Kind" Value="Acked"/>
+                                                <Setter Property="Foreground" Value="{StaticResource DimBrush}"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding AlarmBadgeState}" Value="Unacked">
+                                                        <Setter Property="Kind" Value="Unacked"/>
+                                                        <Setter Property="Foreground" Value="{StaticResource WhiteBrush}"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding AlarmBadgeState}" Value="Acked">
+                                                        <Setter Property="Foreground" Value="{StaticResource AlarmTextBrush}"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding AlarmBadgeState}" Value="Recovered">
+                                                        <Setter Property="Kind" Value="Recovered"/>
+                                                        <Setter Property="Foreground" Value="{StaticResource ClearedBrush}"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </theme:StateIcon.Style>
+                                    </theme:StateIcon>
+                                    <TextBlock Text="{Binding AlarmBadgeText}" FontWeight="SemiBold" VerticalAlignment="Center">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground" Value="{StaticResource DimBrush}"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding AlarmBadgeState}" Value="Unacked">
+                                                        <Setter Property="Foreground" Value="{StaticResource WhiteBrush}"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding AlarmBadgeState}" Value="Acked">
+                                                        <Setter Property="Foreground" Value="{StaticResource AlarmTextBrush}"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding AlarmBadgeState}" Value="Recovered">
+                                                        <Setter Property="Foreground" Value="{StaticResource ClearedBrush}"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </StackPanel>
                             </Border>
-                        </Grid>
 
-                        <WrapPanel>
-                            <Button Content="START SIMULATION"
-                                    Width="175"
-                                    Background="#047857"
-                                    Style="{StaticResource ActionButton}"
-                                    Click="StartSimulation_Click"/>
+                            <Border>
+                                <Border.Style>
+                                    <Style TargetType="Border" BasedOn="{StaticResource Chip}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding HasOffline}" Value="True">
+                                                <Setter Property="BorderBrush" Value="{StaticResource TextBrush}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <theme:StateIcon Kind="Offline" Gap="7" VerticalAlignment="Center">
+                                        <theme:StateIcon.Style>
+                                            <Style TargetType="theme:StateIcon">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding HasOffline}" Value="True">
+                                                        <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </theme:StateIcon.Style>
+                                    </theme:StateIcon>
+                                    <TextBlock Text="{Binding OfflineText}" FontWeight="SemiBold" VerticalAlignment="Center">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground" Value="{StaticResource DimBrush}"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding HasOffline}" Value="True">
+                                                        <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
 
-                            <Button Content="STOP SIMULATION"
-                                    Width="175"
-                                    Background="#B91C1C"
-                                    Style="{StaticResource ActionButton}"
-                                    Click="StopSimulation_Click"/>
+                        <!-- Scan controls: the lit button is the current state -->
+                        <StackPanel Orientation="Horizontal" KeyboardNavigation.TabIndex="2"
+                                    KeyboardNavigation.TabNavigation="Local">
+                            <Button x:Name="RunButton" Content="Run" Tag="{Binding RunLit}" IsEnabled="{Binding CanRun}"
+                                    Click="Run_Click" ToolTip="Scan every device once per second"/>
+                            <Button Content="Hold" Tag="{Binding HoldLit}" IsEnabled="{Binding CanHold}" Margin="-1,0,0,0"
+                                    Click="Hold_Click" ToolTip="Stop scanning and keep the last readings"/>
+                            <Button Content="Step" IsEnabled="{Binding CanStep}" Margin="-1,0,0,0"
+                                    Click="Step_Click" ToolTip="Scan every device once, then hold"/>
+                            <Button Content="Rewind" IsEnabled="{Binding CanRewind}" Margin="-1,0,0,0"
+                                    Click="Rewind_Click" ToolTip="Hold and return to the first sample"/>
+                        </StackPanel>
 
-                            <Button Content="STEP SIMULATION"
-                                    Width="160"
-                                    Style="{StaticResource ActionButton}"
-                                    Click="StepSimulation_Click"/>
+                        <TextBlock x:Name="SiteClock" Text="00:00:00" FontSize="24" FontWeight="SemiBold"
+                                   Typography.NumeralAlignment="Tabular" TextAlignment="Right"
+                                   Width="104" VerticalAlignment="Center" Margin="20,0,0,0"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
 
-                            <Button Content="RESET SIMULATION"
-                                    Width="165"
-                                    Background="#475569"
-                                    Style="{StaticResource ActionButton}"
-                                    Click="ResetSimulation_Click"/>
-                        </WrapPanel>
+            <!-- ===================== ANNUNCIATOR ===================== -->
+            <Border Grid.Row="1" Padding="16,10,8,10" BorderBrush="{StaticResource EdgeBrush}" BorderThickness="0,0,0,1">
+                <ItemsControl ItemsSource="{Binding Rows}" Focusable="False" ItemTemplate="{StaticResource LampTemplate}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Rows="1"/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+            </Border>
 
-                        <Border Background="#0B1220"
-                                CornerRadius="6"
-                                Padding="12"
-                                Margin="0,15,0,0">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="SIMULATION STATUS: "
-                                           Foreground="#94A3B8"
-                                           FontWeight="SemiBold"/>
+            <!-- ===================== MAIN ===================== -->
+            <Grid Grid.Row="2" Margin="16,10,16,10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="290"/>
+                </Grid.ColumnDefinitions>
 
-                                <TextBlock Text="{Binding SimulationStatus}"
-                                           Foreground="#38BDF8"
-                                           FontWeight="Bold"/>
-                            </StackPanel>
+                <!-- Devices -->
+                <Border Style="{StaticResource Panel}" KeyboardNavigation.TabIndex="3"
+                        KeyboardNavigation.TabNavigation="Local">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <Border BorderBrush="{StaticResource EdgeBrush}" BorderThickness="0,0,0,1" Padding="14,9">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="{StaticResource ColDevice}"/>
+                                    <ColumnDefinition Width="{StaticResource ColHealth}"/>
+                                    <ColumnDefinition Width="{StaticResource ColReading}"/>
+                                    <ColumnDefinition Width="{StaticResource ColLimits}"/>
+                                    <ColumnDefinition Width="{StaticResource ColCondition}"/>
+                                    <ColumnDefinition Width="{StaticResource ColSetting}"/>
+                                    <ColumnDefinition Width="{StaticResource ColCommands}"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="DEVICE" Style="{StaticResource Label}"/>
+                                <TextBlock Grid.Column="1" Text="HEALTH" Style="{StaticResource Label}" HorizontalAlignment="Center"/>
+                                <TextBlock Grid.Column="2" Text="READING" Style="{StaticResource Label}" HorizontalAlignment="Center"/>
+                                <TextBlock Grid.Column="3" Text="LIMITS" Style="{StaticResource Label}" HorizontalAlignment="Center"/>
+                                <TextBlock Grid.Column="4" Text="CONDITION" Style="{StaticResource Label}" HorizontalAlignment="Center"/>
+                                <TextBlock Grid.Column="5" Text="SETTING" Style="{StaticResource Label}" HorizontalAlignment="Center"/>
+                                <TextBlock Grid.Column="6" Text="COMMANDS" Style="{StaticResource Label}" Margin="15,0,0,0"/>
+                                <TextBlock Grid.Column="6" Text="{Binding UpdatedText}" Style="{StaticResource Label}"
+                                           FontWeight="Normal" HorizontalAlignment="Right"/>
+                            </Grid>
                         </Border>
-                    </StackPanel>
+
+                        <ItemsControl Grid.Row="1" ItemsSource="{Binding Rows}" ItemTemplate="{StaticResource DeviceRowTemplate}"
+                                      Focusable="False">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid Columns="1"/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                    </Grid>
                 </Border>
 
-                <Border Style="{StaticResource PanelStyle}" Margin="0,0,0,20">
-                    <StackPanel>
-                        <TextBlock x:Name="LoggingStatusText" Text="SQLite logging — starting"
-                                   Foreground="White" TextWrapping="Wrap" Margin="0,0,0,12"/>
-                        <Button Content="Retry logging" HorizontalAlignment="Left"
-                                Style="{StaticResource ActionButton}" Click="RetryLogging_Click"/>
-                    </StackPanel>
-                </Border>
+                <!-- Side panels -->
+                <Grid Grid.Column="2">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
 
-                <!-- SYSTEM OVERVIEW -->
-                <UniformGrid Columns="4"
-                             Margin="0,0,0,20">
-
-                    <Border Style="{StaticResource PanelStyle}"
-                            Margin="0,0,10,0">
+                    <!-- Alarms: first in the Tab order -->
+                    <Border Style="{StaticResource Panel}" Padding="14,12" Margin="0,0,0,12"
+                            KeyboardNavigation.TabIndex="1" KeyboardNavigation.TabNavigation="Local">
                         <StackPanel>
-                            <TextBlock Text="SYSTEM STATUS"
-                                       Foreground="#94A3B8"/>
+                            <Grid Margin="0,0,0,10">
+                                <TextBlock Text="Alarms" Style="{StaticResource PanelTitle}"/>
+                                <TextBlock Text="{Binding AlarmPanelCount}" HorizontalAlignment="Right"
+                                           Style="{StaticResource Label}" FontWeight="Normal"/>
+                            </Grid>
 
-                            <TextBlock Text="MONITORING"
-                                       Foreground="#38BDF8"
-                                       FontSize="19"
-                                       FontWeight="Bold"
-                                       Margin="0,12,0,0"/>
+                            <TextBlock Text="No alarms." Style="{StaticResource Body}" Foreground="{StaticResource DimBrush}"
+                                       Margin="0,0,0,10" Visibility="{Binding HasNoAlarms, Converter={StaticResource BoolToVis}}"/>
+
+                                <ItemsControl ItemsSource="{Binding Alarms}" Focusable="False">
+                                    <ItemsControl.Template>
+                                        <ControlTemplate TargetType="ItemsControl">
+                                            <ScrollViewer MaxHeight="146" CanContentScroll="True" Focusable="False"
+                                                          VerticalScrollBarVisibility="Auto">
+                                                <ItemsPresenter/>
+                                            </ScrollViewer>
+                                        </ControlTemplate>
+                                    </ItemsControl.Template>
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <VirtualizingStackPanel/>
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Height="50" Margin="0,0,4,0">
+                                                <Rectangle x:Name="Hatch" Height="44" VerticalAlignment="Top" Fill="{StaticResource HatchBrush}" Visibility="Collapsed"/>
+                                                <Border x:Name="Box" BorderThickness="1" BorderBrush="{StaticResource EdgeBrush}" Padding="10,0"
+                                                        Height="44" VerticalAlignment="Top">
+                                                    <Grid VerticalAlignment="Center">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="20"/>
+                                                            <ColumnDefinition Width="*"/>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <Grid.RowDefinitions>
+                                                            <RowDefinition/>
+                                                            <RowDefinition/>
+                                                        </Grid.RowDefinitions>
+                                                        <theme:StateIcon x:Name="Icon" Kind="{Binding Icon}" VerticalAlignment="Center"/>
+                                                        <TextBlock x:Name="Device" Grid.Column="1" Text="{Binding Device}" FontWeight="SemiBold"/>
+                                                        <TextBlock x:Name="Reading" Grid.Column="2" Text="{Binding Reading}" FontWeight="SemiBold"/>
+                                                        <TextBlock x:Name="Detail" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2"
+                                                                   Text="{Binding Detail}" Style="{StaticResource Body}" FontSize="11"
+                                                                   TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding Detail}"
+                                                                   Foreground="{StaticResource DimBrush}"/>
+                                                    </Grid>
+                                                </Border>
+                                            </Grid>
+                                            <DataTemplate.Triggers>
+                                                <DataTrigger Binding="{Binding State}" Value="Unacked">
+                                                    <Setter TargetName="Box" Property="Background" Value="{StaticResource AlarmBrush}"/>
+                                                    <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource AlarmBrush}"/>
+                                                    <Setter TargetName="Icon" Property="Foreground" Value="{StaticResource WhiteBrush}"/>
+                                                    <Setter TargetName="Device" Property="Foreground" Value="{StaticResource WhiteBrush}"/>
+                                                    <Setter TargetName="Reading" Property="Foreground" Value="{StaticResource WhiteBrush}"/>
+                                                    <Setter TargetName="Detail" Property="Foreground" Value="{StaticResource WhiteBrush}"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding State}" Value="Acked">
+                                                    <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource AlarmBrush}"/>
+                                                    <Setter TargetName="Device" Property="Foreground" Value="{StaticResource AlarmTextBrush}"/>
+                                                    <Setter TargetName="Reading" Property="Foreground" Value="{StaticResource AlarmTextBrush}"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding State}" Value="SignalUnacked">
+                                                    <Setter TargetName="Hatch" Property="Visibility" Value="Visible"/>
+                                                    <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource AlarmBrush}"/>
+                                                    <Setter TargetName="Box" Property="BorderThickness" Value="2"/>
+                                                    <Setter TargetName="Device" Property="Foreground" Value="{StaticResource AlarmTextBrush}"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding State}" Value="SignalAcked">
+                                                    <Setter TargetName="Hatch" Property="Visibility" Value="Visible"/>
+                                                    <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource AlarmBrush}"/>
+                                                    <Setter TargetName="Device" Property="Foreground" Value="{StaticResource AlarmTextBrush}"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding State}" Value="Recovered">
+                                                    <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource ClearedBrush}"/>
+                                                    <Setter TargetName="Device" Property="Foreground" Value="{StaticResource ClearedBrush}"/>
+                                                    <Setter TargetName="Reading" Property="Foreground" Value="{StaticResource ClearedBrush}"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding State}" Value="AwaitingReset">
+                                                    <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource ClearedDimBrush}"/>
+                                                    <Setter TargetName="Device" Property="Foreground" Value="{StaticResource DimBrush}"/>
+                                                    <Setter TargetName="Reading" Property="Foreground" Value="{StaticResource DimBrush}"/>
+                                                </DataTrigger>
+                                            </DataTemplate.Triggers>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                            <StackPanel Orientation="Horizontal" Margin="0,4,0,0" HorizontalAlignment="Center">
+                                <Button Content="Acknowledge all" Style="{StaticResource StrongButton}" Margin="0,0,8,0"
+                                        Command="{Binding AcknowledgeAllCommand}"/>
+                                <Button Content="Reset" Command="{Binding ResetCommand}"
+                                        ToolTip="Removes alarms once every one has recovered and been acknowledged"/>
+                            </StackPanel>
+                            <TextBlock Text="{Binding ResetHint}" Style="{StaticResource Body}" FontSize="11"
+                                       TextAlignment="Center" HorizontalAlignment="Center"
+                                       Foreground="{StaticResource DimBrush}" Margin="0,8,0,0"
+                                       Visibility="{Binding ShowResetHint, Converter={StaticResource BoolToVis}}"/>
                         </StackPanel>
                     </Border>
 
-                    <Border Style="{StaticResource PanelStyle}"
-                            Margin="0,0,10,0">
+                    <!-- Last command (REQ-USE-003) -->
+                    <Border Grid.Row="1" Style="{StaticResource Panel}" Padding="14,12" Margin="0,0,0,12">
                         <StackPanel>
-                            <TextBlock Text="DEVICE HEALTH"
-                                       Foreground="#94A3B8"/>
-
-                            <TextBlock Text="AWAITING DATA"
-                                       Foreground="#FBBF24"
-                                       FontSize="17"
-                                       FontWeight="Bold"
-                                       Margin="0,12,0,0"/>
+                            <TextBlock Text="Last command" Style="{StaticResource PanelTitle}" Margin="0,0,0,8"/>
+                            <TextBlock Text="{Binding CommandTitle}" TextWrapping="Wrap">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="FontSize" Value="14"/>
+                                        <Setter Property="FontWeight" Value="SemiBold"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding HasCommand}" Value="False">
+                                                <Setter Property="FontFamily" Value="{StaticResource UiFont}"/>
+                                                <Setter Property="FontSize" Value="12"/>
+                                                <Setter Property="FontWeight" Value="Normal"/>
+                                                <Setter Property="Foreground" Value="{StaticResource DimBrush}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <StackPanel Orientation="Horizontal" Margin="0,4,0,0"
+                                        Visibility="{Binding HasCommandOutcome, Converter={StaticResource BoolToVis}}">
+                                <theme:StateIcon Kind="{Binding CommandState}" Gap="6" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding CommandOutcome}" FontWeight="SemiBold" VerticalAlignment="Center">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Foreground" Value="{StaticResource DimBrush}"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding CommandState}" Value="Accepted">
+                                                    <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding CommandState}" Value="Rejected">
+                                                    <Setter Property="Foreground" Value="{StaticResource AlarmTextBrush}"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding CommandState}" Value="NoResponse">
+                                                    <Setter Property="Foreground" Value="{StaticResource ClearedBrush}"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </StackPanel>
+                            <TextBlock Text="{Binding CommandDetail}" Style="{StaticResource Body}" Foreground="{StaticResource DimBrush}"
+                                       Margin="0,4,0,0" Visibility="{Binding HasCommandDetail, Converter={StaticResource BoolToVis}}"/>
                         </StackPanel>
                     </Border>
 
-                    <Border Style="{StaticResource PanelStyle}"
-                            Margin="0,0,10,0">
-                        <StackPanel>
-                            <TextBlock Text="ACTIVE ALARMS"
-                                       Foreground="#94A3B8"/>
-
-                            <TextBlock Text="NOT VERIFIED"
-                                       Foreground="#FBBF24"
-                                       FontSize="17"
-                                       FontWeight="Bold"
-                                       Margin="0,12,0,0"/>
-                        </StackPanel>
+                    <!-- Event log -->
+                    <Border Grid.Row="2" Style="{StaticResource Panel}" Padding="14,12,6,10">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="Event log" Style="{StaticResource PanelTitle}" Margin="0,0,0,8"/>
+                            <Grid x:Name="EventHost" Grid.Row="1">
+                                <TextBlock Text="Press Run to start scanning." Style="{StaticResource Body}"
+                                           Foreground="{StaticResource DimBrush}" VerticalAlignment="Top"
+                                           Visibility="{Binding ShowStartHint, Converter={StaticResource BoolToVis}}"/>
+                                <ItemsControl x:Name="EventList" ItemsSource="{Binding Events}" Focusable="False"
+                                              VerticalAlignment="Top">
+                                    <ItemsControl.Template>
+                                        <ControlTemplate TargetType="ItemsControl">
+                                            <ScrollViewer x:Name="EventScroll" CanContentScroll="True" Focusable="False"
+                                                          VerticalScrollBarVisibility="Auto">
+                                                <ItemsPresenter/>
+                                            </ScrollViewer>
+                                        </ControlTemplate>
+                                    </ItemsControl.Template>
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <VirtualizingStackPanel/>
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Height="22" Margin="0,0,8,0">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="54"/>
+                                                    <ColumnDefinition Width="16"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="{Binding Time}" Foreground="{StaticResource DimBrush}"
+                                                           FontSize="11.5" VerticalAlignment="Center"/>
+                                                <theme:StateIcon Grid.Column="1" Kind="{Binding State}" Size="10"
+                                                                 VerticalAlignment="Center"/>
+                                                <TextBlock x:Name="Line" Grid.Column="2" Text="{Binding Text}" ToolTip="{Binding Text}"
+                                                           FontSize="11.5" VerticalAlignment="Center"
+                                                           TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                                            </Grid>
+                                            <DataTemplate.Triggers>
+                                                <DataTrigger Binding="{Binding State}" Value="Unacked">
+                                                    <Setter TargetName="Line" Property="Foreground" Value="{StaticResource AlarmTextBrush}"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding State}" Value="Rejected">
+                                                    <Setter TargetName="Line" Property="Foreground" Value="{StaticResource AlarmTextBrush}"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding State}" Value="Recovered">
+                                                    <Setter TargetName="Line" Property="Foreground" Value="{StaticResource ClearedBrush}"/>
+                                                </DataTrigger>
+                                            </DataTemplate.Triggers>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Grid>
+                        </Grid>
                     </Border>
+                </Grid>
+            </Grid>
 
-                    <Border Style="{StaticResource PanelStyle}">
-                        <StackPanel>
-                            <TextBlock Text="LABDOOR STATE"
-                                       Foreground="#94A3B8"/>
-
-                            <TextBlock Text="SEE TELEMETRY"
-                                       Foreground="#38BDF8"
-                                       FontSize="17"
-                                       FontWeight="Bold"
-                                       Margin="0,12,0,0"/>
-                        </StackPanel>
-                    </Border>
-                </UniformGrid>
-
-                <!-- DEVICE MONITORING -->
-                <Border Style="{StaticResource PanelStyle}"
-                        Margin="0,0,0,20">
-                    <StackPanel>
-                        <TextBlock Text="LIVE DEVICE MONITORING"
-                                   Style="{StaticResource HeadingStyle}"
-                                   Margin="0,0,0,15"/>
-
-                        <DataGrid ItemsSource="{Binding Devices}"
-                                  AutoGenerateColumns="False"
-                                  IsReadOnly="True"
-                                  CanUserAddRows="False"
-                                  AlternationCount="2"
-                                  Height="245">
-
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Header="DEVICE"
-                                    Binding="{Binding DeviceId}" Width="*"/>
-
-                                <DataGridTextColumn Header="READING"
-                                    Binding="{Binding Reading}" Width="*"/>
-
-                                <DataGridTextColumn Header="HEALTH"
-                                    Binding="{Binding Status}" Width="*"/>
-
-                                <DataGridTextColumn Header="ALARM"
-                                    Binding="{Binding Alarm}" Width="*"/>
-
-                                <DataGridTextColumn Header="CONTROL STATE"
-                                    Binding="{Binding ControlState}" Width="*"/>
-                            </DataGrid.Columns>
-                        </DataGrid>
-                    </StackPanel>
-                </Border>
-
-                <!-- ALARMS AND CONTROLS -->
-                <Grid Margin="0,0,0,20">
+            <!-- ===================== STATUS BAR ===================== -->
+            <Border Grid.Row="3" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource EdgeBrush}"
+                    BorderThickness="0,1,0,0" Padding="16,0"
+                    KeyboardNavigation.TabIndex="4" KeyboardNavigation.TabNavigation="Local">
+                <Grid Height="32">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-
-                    <Border Grid.Column="0"
-                            Style="{StaticResource PanelStyle}"
-                            Margin="0,0,10,0">
-                        <StackPanel>
-                            <TextBlock Text="ALARM MONITORING"
-                                       Style="{StaticResource HeadingStyle}"/>
-
-                            <TextBlock Text="Device alarm conditions"
-                                       Foreground="#94A3B8"
-                                       Margin="0,8,0,15"/>
-
-                            <ItemsControl ItemsSource="{Binding Devices}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <Grid Margin="0,6">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="Auto"/>
-                                            </Grid.ColumnDefinitions>
-
-                                            <TextBlock Text="{Binding DeviceId}"
-                                                       Foreground="White"/>
-
-                                            <TextBlock Grid.Column="1"
-                                                       Text="{Binding Alarm}"
-                                                       Foreground="#FBBF24"/>
-                                        </Grid>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </StackPanel>
-                    </Border>
-
-                    <Border Grid.Column="1"
-                            Style="{StaticResource PanelStyle}">
-                        <StackPanel>
-                            <TextBlock Text="LABDOOR CONTROLS"
-                                       Style="{StaticResource HeadingStyle}"/>
-
-                            <TextBlock Text="Remote door access control"
-                                       Foreground="#94A3B8"
-                                       Margin="0,8,0,18"/>
-
-                            <WrapPanel>
-                                <Button Content="LOCK DOOR"
-                                        Width="135"
-                                        Background="#B91C1C"
-                                        Style="{StaticResource ActionButton}"
-                                        Click="LockDoor_Click"/>
-
-                                <Button Content="UNLOCK DOOR"
-                                        Width="135"
-                                        Background="#047857"
-                                        Style="{StaticResource ActionButton}"
-                                        Click="UnlockDoor_Click"/>
-                            </WrapPanel>
-
-                            <TextBlock Text="Commands require an online LabDoor."
-                                       Foreground="#94A3B8"
-                                       FontSize="11"
-                                       Margin="0,18,0,0"/>
-                        </StackPanel>
-                    </Border>
+                    <TextBlock Text="{Binding ScanText}" Style="{StaticResource Label}" FontWeight="Normal"
+                               FontSize="11.5" VerticalAlignment="Center"/>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"
+                                Visibility="{Binding RetryVisible, Converter={StaticResource BoolToVis}}">
+                        <theme:StateIcon Kind="Unacked" Gap="7" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding LoggingText}" Foreground="{StaticResource AlarmTextBrush}"
+                                   FontWeight="SemiBold" FontSize="11.5" VerticalAlignment="Center"
+                                   MaxWidth="560" TextTrimming="CharacterEllipsis" ToolTip="{Binding LoggingDetail}"/>
+                        <Button Content="Retry logging" Height="24" Margin="12,0,0,0" IsEnabled="{Binding RetryEnabled}"
+                                Click="RetryLogging_Click" ToolTip="Save the unsaved messages and resume"/>
+                    </StackPanel>
                 </Grid>
-
-                <!-- COMMAND FEEDBACK -->
-                <Border Style="{StaticResource PanelStyle}"
-                        Margin="0,0,0,20">
-                    <StackPanel>
-                        <TextBlock Text="COMMAND FEEDBACK"
-                                   Style="{StaticResource HeadingStyle}"
-                                   Margin="0,0,0,12"/>
-
-                        <Border Background="#0B1220"
-                                CornerRadius="6"
-                                Padding="15">
-                            <TextBlock Text="{Binding Feedback}"
-                                       Foreground="#38BDF8"
-                                       TextWrapping="Wrap"/>
-                        </Border>
-                    </StackPanel>
-                </Border>
-
-                <!-- EVENT LOG -->
-                <Border Style="{StaticResource PanelStyle}">
-                    <StackPanel>
-                        <TextBlock Text="SYSTEM EVENT LOG"
-                                   Style="{StaticResource HeadingStyle}"
-                                   Margin="0,0,0,12"/>
-
-                        <TextBlock Text="Event history will appear here when logging is connected."
-                                   Foreground="#94A3B8"
-                                   FontSize="12"/>
-                    </StackPanel>
-                </Border>
-
-                <TextBlock Text="FiveStack SCADA | MainDashboard Prototype"
-                           Foreground="#64748B"
-                           HorizontalAlignment="Center"
-                           Margin="0,20,0,10"/>
-            </StackPanel>
-        </ScrollViewer>
+            </Border>
+        </Grid>
     </Grid>
 </Window>

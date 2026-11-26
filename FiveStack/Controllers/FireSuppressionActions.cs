@@ -1,7 +1,7 @@
 namespace FiveStack.Controllers;
 
 /// <summary>Application boundary for an HMI confirmation dialog; cancellation sends no command.</summary>
-public sealed class FireSuppressionActions(SCADAController controller)
+public sealed class FireSuppressionActions(IController controller)
 {
     public Guid Arm() => controller.SendCommand(Devices.FireSuppression.Id, "Arm");
 

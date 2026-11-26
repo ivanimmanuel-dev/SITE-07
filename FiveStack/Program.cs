@@ -3,7 +3,8 @@ using FiveStack.Controllers;
 using FiveStack.Devices;
 
 // One shared bus, the reader, nine devices and the controller, created in startup order.
-using var host = new PrototypeHost(enableLogging: true);
+// An optional argument names another data folder, e.g. the test fixtures for the Sprint 1 checks.
+using var host = new PrototypeHost(args.Length > 0 ? args[0] : null, enableLogging: true);
 var controller = host.Controller;
 
 controller.TelemetryReceived += record =>

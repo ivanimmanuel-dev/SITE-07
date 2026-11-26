@@ -99,6 +99,7 @@ public sealed class AlarmSystem : IControllableDevice
     {
         Source = Id, DeviceId = Id, TimestampUtc = _latestSample!.TimestampUtc,
         Value = _latestSample.Value, Unit = Unit, OperatingStatus = _latestSample.OperatingStatus,
+        Reason = _latestSample.Error,
         LocalAlarmState = _alarm, ControlState = ControlState
     };
 

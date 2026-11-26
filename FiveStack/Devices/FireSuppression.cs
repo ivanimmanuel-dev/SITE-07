@@ -203,6 +203,7 @@ public sealed class FireSuppression : IControllableDevice
         Value = sample.Value,
         Unit = Unit,
         OperatingStatus = sample.OperatingStatus,
+        Reason = sample.Error,
         LocalAlarmState = _alarm,
         ControlState = _controlState
     };

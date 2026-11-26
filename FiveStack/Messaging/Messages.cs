@@ -50,6 +50,8 @@ public sealed record TelemetryRecord : Message
     public required LocalAlarmState LocalAlarmState { get; init; }
     // Empty for read-only sensors.
     public string ControlState { get; init; } = "";
+    // Why there is no valid reading: the input fault's cause and file path (REQ-INT-007). Null when healthy.
+    public string? Reason { get; init; }
 }
 
 public sealed record ControlCommand : Message

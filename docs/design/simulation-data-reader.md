@@ -81,4 +81,4 @@ using IInputSource input = new SimulationDataReader();
 InputSample sample = input.ReadNext("TemperatureSensor");
 ```
 
-The default folder is SimulationData beside the executable. The nine example CSV files are copied there when building. Pass a different directory to the constructor for test scenarios. PollingLoop schedules the prototype reads once per second. Pausing during logging faults remains part of the planned controller/logger integration. Device classes handle stale display, local alarms and control settings.
+The default folder is SimulationData beside the executable. `FiveStack/SimulationData` holds a two-minute demonstration scenario and is copied there when building; the integration tests use the short, predictable files in `FiveStack.Tests/Fixtures/SimulationData`. Pass a different directory to the constructor for test scenarios. PollingLoop schedules the terminal prototype once per second, and the WPF console holds scanning while a logging fault is unresolved. A reader fault carries the file path and cause, which devices pass on as `TelemetryRecord.Reason`. Device classes handle stale display, local alarms and control settings.

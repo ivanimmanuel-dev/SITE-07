@@ -33,7 +33,7 @@ public sealed class PrototypeIntegrationTests
     [TestMethod]
     public void Startup_BuildsNineDevicesOnOneBus()
     {
-        using var host = new PrototypeHost();
+        using var host = new PrototypeHost(Fixtures.SimulationData);
 
         CollectionAssert.AreEquivalent(DeviceIds, host.Devices.Select(d => d.DeviceId).ToArray());
     }
@@ -41,7 +41,7 @@ public sealed class PrototypeIntegrationTests
     [TestMethod]
     public void OnePoll_EveryDeviceReportsOnTheController()
     {
-        using var host = new PrototypeHost();
+        using var host = new PrototypeHost(Fixtures.SimulationData);
 
         host.Controller.PollOnce();
 
@@ -56,7 +56,7 @@ public sealed class PrototypeIntegrationTests
     [TestMethod]
     public void TemperatureReplay_24_31_26_24_WithAlarmOnlyAt31()
     {
-        using var host = new PrototypeHost();
+        using var host = new PrototypeHost(Fixtures.SimulationData);
         var capture = new Capture(host.Controller);
 
         for (int i = 0; i < 4; i++) host.Controller.PollOnce();
@@ -71,7 +71,7 @@ public sealed class PrototypeIntegrationTests
     [TestMethod]
     public void PressureAirQualityAndHealthBoundaries_FromTheShippedFiles()
     {
-        using var host = new PrototypeHost();
+        using var host = new PrototypeHost(Fixtures.SimulationData);
         var capture = new Capture(host.Controller);
 
         for (int i = 0; i < 3; i++) host.Controller.PollOnce();
@@ -93,7 +93,7 @@ public sealed class PrototypeIntegrationTests
     [TestMethod]
     public void LabDoor_StartsLocked_UnlockAndLockAreCorrelatedAndKeepTheSettingWhileHealthLoops()
     {
-        using var host = new PrototypeHost();
+        using var host = new PrototypeHost(Fixtures.SimulationData);
         var capture = new Capture(host.Controller);
         host.Controller.PollOnce();
         Assert.AreEqual("Locked", capture.For("LabDoor").Last().ControlState);
@@ -120,7 +120,7 @@ public sealed class PrototypeIntegrationTests
     [TestMethod]
     public void CommandBeforeAnyReading_IsRejectedWithTheSameCommandId()
     {
-        using var host = new PrototypeHost();
+        using var host = new PrototypeHost(Fixtures.SimulationData);
         var capture = new Capture(host.Controller);
 
         Guid id = host.Controller.SendCommand("LabDoor", "Unlock");
@@ -133,7 +133,7 @@ public sealed class PrototypeIntegrationTests
     [TestMethod]
     public void RejectedRequests_ReadOnlySensorUnknownDeviceUnsupportedActionAndBadSpeed()
     {
-        using var host = new PrototypeHost();
+        using var host = new PrototypeHost(Fixtures.SimulationData);
         var capture = new Capture(host.Controller);
         host.Controller.PollOnce();
 
@@ -153,7 +153,7 @@ public sealed class PrototypeIntegrationTests
     [TestMethod]
     public void Ventilation_AutomaticFollowsTheShippedAirQualityFile()
     {
-        using var host = new PrototypeHost();
+        using var host = new PrototypeHost(Fixtures.SimulationData);
         var fan = host.Devices.OfType<VentilationUnit>().Single();
         host.Controller.PollOnce();   // air quality 900 ppm
         Assert.IsTrue(CommandAccepted(host, "VentilationUnit", "SetMode", "Automatic"));
@@ -197,7 +197,7 @@ public sealed class PrototypeIntegrationTests
     [TestMethod]
     public void Shutdown_ReleasesEverythingAndIsSafeToRepeat()
     {
-        var host = new PrototypeHost();
+        var host = new PrototypeHost(Fixtures.SimulationData);
         var controller = host.Controller;
         host.Controller.PollOnce();
 
@@ -212,7 +212,7 @@ public sealed class PrototypeIntegrationTests
     [TestMethod]
     public async Task PollingLoop_PollsTheWholePrototypeEverySecondStyleCycles()
     {
-        using var host = new PrototypeHost();
+        using var host = new PrototypeHost(Fixtures.SimulationData);
         var capture = new Capture(host.Controller);
 
         await PollingLoop.RunAsync(host.Controller.PollOnce, TimeSpan.FromMilliseconds(5), cycles: 4, onError: _ => Assert.Fail());
@@ -224,7 +224,7 @@ public sealed class PrototypeIntegrationTests
     [TestMethod]
     public void RetainedAlarms_FollowAcknowledgeClearAndResetThroughTheController()
     {
-        using var host = new PrototypeHost();
+        using var host = new PrototypeHost(Fixtures.SimulationData);
         host.Controller.PollOnce();
         Assert.AreEqual(AlarmSummary.Normal, host.AlarmManager.Summary);
         Assert.IsEmpty(host.AlarmManager.GetAlarms());
@@ -254,7 +254,7 @@ public sealed class PrototypeIntegrationTests
     [TestMethod]
     public void AlarmCommands_BeforeFirstReadingAreRejected()
     {
-        using var host = new PrototypeHost();
+        using var host = new PrototypeHost(Fixtures.SimulationData);
         Assert.IsFalse(CommandAccepted(host, AlarmSystem.Id, "Acknowledge"));
         Assert.IsFalse(CommandAccepted(host, AlarmSystem.Id, "Reset"));
     }
@@ -262,7 +262,7 @@ public sealed class PrototypeIntegrationTests
     [TestMethod]
     public void RecoveryWithoutAcknowledgement_KeepsAlarmsActiveAndBlocksReset()
     {
-        using var host = new PrototypeHost();
+        using var host = new PrototypeHost(Fixtures.SimulationData);
         for (int i = 0; i < 3; i++) host.Controller.PollOnce();
         Assert.AreEqual(AlarmSummary.Active, host.AlarmManager.Summary);
         Assert.IsTrue(host.AlarmManager.GetAlarms().All(a => !a.ConditionActive && !a.Acknowledged));

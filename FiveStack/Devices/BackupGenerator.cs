@@ -194,6 +194,7 @@ public sealed class BackupGenerator : IControllableDevice
         Value = sample.Value,
         Unit = Unit,
         OperatingStatus = sample.OperatingStatus,
+        Reason = sample.Error,
         LocalAlarmState = _alarm,
         ControlState = _controlState
     };
