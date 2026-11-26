@@ -19,4 +19,13 @@
     <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
   </ItemGroup>
 
+  <!-- The short, predictable data these tests were written against. The application's
+       SimulationData holds the longer demonstration scenario. -->
+  <ItemGroup>
+    <None Include="Fixtures\SimulationData\*.csv">
+      <Link>Fixtures\SimulationData\%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
 </Project>

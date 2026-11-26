@@ -4,7 +4,7 @@ using FiveStack.Logging;
 
 namespace FiveStack.Controllers;
 
-public sealed class SCADAController : IDisposable
+public sealed class SCADAController : IController, IDisposable
 {
     private readonly IMessageBus _bus;
     private readonly ILoggingGuard? _logging;

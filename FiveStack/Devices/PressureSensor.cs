@@ -65,6 +65,7 @@ public sealed class PressureSensor : IMonitoredDevice
             Value = reading,
             Unit = Unit,
             OperatingStatus = status,
+            Reason = sample.Error,
             LocalAlarmState = LocalAlarmState
         });
     }

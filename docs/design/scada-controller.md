@@ -1,7 +1,7 @@
 # Sprint 1 — Controller, Generator and Lighting
 
 Owner: Mauricio Ardon Hernandez
-Status: Sprint 1 component implementation and peer review are merged. Full controller lifecycle and WPF integration remain planned.
+Status: Sprint 1 component implementation and peer review are merged. The controller now implements `IController`, which the WPF operator console uses (see [MainDashboard](main-dashboard.md)).
 
 ## Scope
 
@@ -160,11 +160,11 @@ Test results from the initial controller work are recorded below and in [the con
 
 PrototypeHost connects all nine devices, the shared bus, reader, AlarmManager and controller. PollingLoop provides the terminal prototype's scheduled polling, and the combined flow has been checked on Windows.
 
-Remaining work:
+Follow-up work completed in Sprint 2:
 
-- Connect the basic MainDashboard prototype and rehearse the Sprint 1 demonstration.
-- Complete the controller view state and full graphical HMI in Sprint 2.
-- Integrate SQLite logging, write-failure pause/retry and the complete shutdown sequence in Sprint 2.
+- The WPF operator console connects all nine devices through `IController` and `IAlarmActions`.
+- SQLite logging is integrated; a write failure pauses scanning and commands until Retry logging succeeds.
+- Closing stops scanning, finishes pending writes and keeps the window open if messages are still unsaved.
 
 ## Setup and usage
 
@@ -243,7 +243,7 @@ FiveStack.Messaging and FiveStack.Simulation namespaces.
 simulationDirectory must point to the folder containing the CSV files.
 
 PollOnce reads one sample per registered device. It does not start
-a timer. PollingLoop now schedules the terminal prototype; WPF dashboard integration remains pending.
+a timer. PollingLoop schedules the terminal prototype; the WPF console runs its own one-second scan timer.
 
 ### Test results
 

@@ -10,7 +10,7 @@ public sealed class LoggerIntegrationTests
     public async Task HostPersistsDeviceReadingsCommandsResultsAndAlarms()
     {
         using var folder = new SqliteDataLoggerTests.LogTestFolder();
-        using (var host = new PrototypeHost(enableLogging: true, databasePath: folder.Database))
+        using (var host = new PrototypeHost(Fixtures.SimulationData, enableLogging: true, databasePath: folder.Database))
         {
             host.Controller.PollOnce();
             host.Controller.SendCommand("LabDoor", "Unlock");
@@ -32,7 +32,7 @@ public sealed class LoggerIntegrationTests
         using var folder = new SqliteDataLoggerTests.LogTestFolder();
         var blocked = Path.Combine(folder.Path, "blocked");
         File.WriteAllText(blocked, "blocks directory creation");
-        using var host = new PrototypeHost(enableLogging: true, databasePath: Path.Combine(blocked, "activity.db"));
+        using var host = new PrototypeHost(Fixtures.SimulationData, enableLogging: true, databasePath: Path.Combine(blocked, "activity.db"));
         Assert.IsFalse(host.Logger!.CanOperate);
         Assert.ThrowsExactly<AggregateException>(host.Controller.PollOnce);
         host.Controller.SendCommand("LabDoor", "Unlock");

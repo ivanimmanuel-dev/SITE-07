@@ -6,7 +6,7 @@ The terminal prototype runs one shared MessageBus, the CSV reader, nine devices 
 dotnet run --project FiveStack/FiveStack.csproj
 ```
 
-The CSV files are read from `FiveStack/SimulationData` and copied beside the program when it is built. AlarmManager retains source alarms, and AlarmSystem reports the overall alarm state. AlarmSystem is polled last so the summary includes the current cycle.
+These checks use the short Sprint 1 data, now kept in `FiveStack.Tests/Fixtures/SimulationData`. Run them with `dotnet run --project FiveStack -- FiveStack.Tests/Fixtures/SimulationData`; without the argument the prototype reads the two-minute scenario in `FiveStack/SimulationData`. AlarmManager retains source alarms, and AlarmSystem reports the overall alarm state. AlarmSystem is polled last so the summary includes the current cycle.
 
 | Menu choice | What it does |
 |---|---|

@@ -83,7 +83,7 @@ The DataLogger component will provide operations to:
 - Retain and retry pending messages.
 - Complete pending writes during shutdown.
 
-The shared message records are implemented in FiveStack/Messaging. The logger-specific interface will be added with the SQLite implementation.
+The shared message records are implemented in FiveStack/Messaging. The logger-specific interfaces (`ILoggingGuard`, `IMessageStore`) and the SQLite implementation are in FiveStack/Logging.
 
 ## 4. Message-Persistence and Logging Requirements
 

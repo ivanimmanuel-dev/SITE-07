@@ -31,6 +31,7 @@ public sealed class VentilationUnit : IControllableDevice
     private double? _sampleValue;
     private OperatingStatus _sampleStatus = OperatingStatus.Online;
     private DateTime _sampleTimestampUtc;
+    private string? _sampleError;
 
     public VentilationUnit(IInputSource input, IMessageBus bus)
     {
@@ -81,6 +82,7 @@ public sealed class VentilationUnit : IControllableDevice
             _sampleValue = valid ? sample.Value : null;
             _sampleStatus = status;
             _sampleTimestampUtc = sample.TimestampUtc;
+            _sampleError = sample.Error;
             telemetry = BuildTelemetry(_sampleValue, _sampleStatus, _sampleTimestampUtc);
         }
 
@@ -255,7 +257,8 @@ public sealed class VentilationUnit : IControllableDevice
         Unit = Unit,
         OperatingStatus = status,
         LocalAlarmState = _alarm,
-        ControlState = BuildControlState()
+        ControlState = BuildControlState(),
+        Reason = _sampleError
     };
 
     private CommandResult Accept(ControlCommand command) => new()
