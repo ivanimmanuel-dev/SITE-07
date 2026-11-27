@@ -11,10 +11,12 @@ Every message carries the common fields from REQ-INT-002.
 | Field | Meaning |
 |---|---|
 | MessageId | Unique GUID |
-| TimestampUtc | UTC time the message was created |
+| TimestampUtc | UTC sample time for telemetry; creation time for commands, results and alarm events |
 | Source | Module that published it |
 | DeviceId | Device it concerns, or null for application-wide messages |
 | MessageType | Telemetry, Command, Result or AlarmEvent |
+
+Telemetry published after a control action keeps the time of the reading it repeats. A new MessageId identifies that publication.
 
 The four types add their own fields.
 
@@ -25,7 +27,7 @@ The four types add their own fields.
 | CommandResult | CommandId, Action, Accepted, Reason, ControlState |
 | AlarmEvent | SourceDeviceId, ConditionId, ConditionActive, Acknowledged, Lifecycle |
 
-For commands and results, DeviceId is the target. A result repeats its command's CommandId, target and action. The values for OperatingStatus, LocalAlarmState and Lifecycle are the ones listed in REQ-INT-002 to 004.
+For commands and results, DeviceId is the target. A result repeats its command's CommandId, target and action. OperatingStatus is Online, Offline or Fault; LocalAlarmState is Normal, Alarm or Unknown; alarm Lifecycle is Raised, ConditionCleared, Acknowledged or Reset.
 
 ## Interface
 
@@ -47,7 +49,7 @@ public interface IMessageBus
 - Publishing with no subscribers does nothing.
 - After a handle is disposed, its handler receives no later publications.
 - The bus works from a copy of the subscriber list taken when Publish starts. A handler can subscribe or unsubscribe while a publication is in progress without breaking it. The change applies from the next publication. A handler removed during a publication may still receive that one.
-- Polling runs off the WPF UI thread, so Publish and Subscribe are safe to call from different threads. Handlers run on the publishing thread. The WPF integration must move presentation updates to the UI thread.
+- The bus synchronizes subscription and delivery tracking, so Publish and Subscribe are safe to call from different threads. Handlers run on the publishing thread. The WPF integration must move presentation updates to the UI thread.
 - A handler that throws does not stop the others. The remaining handlers still run, then Publish throws an AggregateException with the errors.
 - A null message or handler throws ArgumentNullException.
 - Dispose on the bus is for shutdown. It stops new publications and waits for deliveries already in progress to finish. Subscriptions are removed once nothing is delivering, so a handler in an in-progress delivery can still publish to them. A handler that disposes the bus does not wait for itself; the delivery that finishes last removes the subscriptions. Delivery tracking belongs to each bus, so being inside one bus's handler never affects another bus. Publish or Subscribe from outside a delivery after Dispose starts throws ObjectDisposedException.

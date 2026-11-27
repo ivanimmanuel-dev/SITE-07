@@ -50,7 +50,7 @@ REQ-NFR-003 asks for each telemetry update and command outcome to appear in the 
 | Measurement | Samples | Mean | 99th percentile | Maximum |
 |---|---|---|---|---|
 | One publish, 9 devices with 4 subscribers | 9,000 | 0.0003 to 0.0004 ms | 0.0014 to 0.0017 ms | 0.059 to 0.071 ms |
-| One full 9-device polling cycle | 1,000 | 0.0031 to 0.0042 ms | 0.0097 to 0.0122 ms | 0.111 to 0.114 ms |
+| Nine prepared telemetry publications to four counting subscribers | 1,000 | 0.0031 to 0.0042 ms | 0.0097 to 0.0122 ms | 0.111 to 0.114 ms |
 | Command to CommandResult, real VentilationUnit | 1,000 | 0.0014 to 0.0016 ms | 0.0069 to 0.0071 ms | 0.012 to 0.065 ms |
 | Command to updated telemetry, real VentilationUnit | 1,000 | 0.0017 to 0.0019 ms | 0.0073 to 0.0078 ms | 0.012 to 0.067 ms |
 
@@ -58,6 +58,6 @@ REQ-NFR-003 asks for each telemetry update and command outcome to appear in the 
 |---|---|
 | 9 threads publishing 500 updates each to 4 subscribers (18,000 deliveries) | 5.75 to 6.42 ms in total |
 
-In these runs the maximum full-cycle measurement was 0.114 ms. The automated limits are 100 ms per cycle and 2 seconds for the concurrent run.
+In these runs the maximum nine-publication measurement was 0.114 ms. The automated limits are 100 ms per cycle and 2 seconds for the concurrent run.
 
 Timing covers delivery to bus subscribers. See [application checks](application-checks-2026-11-27.md) for controller, WPF layout and SQLite results.

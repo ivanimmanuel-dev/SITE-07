@@ -42,8 +42,10 @@ A result includes DeviceId, nullable Value, Unit, OperatingStatus, TimestampUtc 
 - Missing, unreadable, empty or header-only files and invalid headers produce faults. Retry that file on later cycles.
 - Keep other devices running when one file fails.
 - On recovery, return the next valid sample. The device reevaluates its local alarm.
-- Keep the device's last valid value and timestamp separately so a fault can be shown as stale data.
+- Devices retain their last valid value and timestamp; the dashboard uses them when current input is unavailable.
 - On application restart, start all files from their first data rows.
+
+The reader holds each file open and buffers reads. Changes to an open file may become visible only when its cursor reopens at the end of the file. Call Reset before checking a file replacement or removal.
 
 Polling cycles run in order without overlapping. File access runs off the WPF UI thread. When logging pauses polling, the reader consumes no rows.
 
@@ -59,7 +61,7 @@ Polling cycles run in order without overlapping. File access runs off the WPF UI
 | Read abc, NaN or infinity as Online | Fault with no usable current value |
 | Use a wrong ID, unit, status, header or field count | Source-specific fault |
 | Read Offline/Fault rows with empty values | No current usable value; device local alarm is Unknown |
-| Remove or empty one file while another runs | Affected source faults; the other continues |
+| Reset the reader, remove or empty one file, then poll alongside another file | Affected source faults; the other continues |
 | Put a bad row between valid rows | Fault on the bad row; next cycle advances |
 | Restore a missing file or fix its header | Valid sampling resumes on a later cycle |
 | Reset or restart after several reads | Every file begins at its first data row |

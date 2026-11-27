@@ -11,14 +11,14 @@ The MainDashboard is the graphical HMI for SITE-07. Operators use it to monitor 
 - **Grey when healthy.** Colour only appears when something needs attention: red for a problem now, amber for a problem that has recovered, flashing for anything not yet acknowledged.
 - **Text and symbol, never colour alone** (REQ-USE-002). Every abnormal state has a drawn symbol and a word.
 - **One instrument font.** Bahnschrift for labels, values, states and buttons; Segoe UI only for sentences.
-- **Designed at 1280 × 720** (REQ-USE-006) and scaled uniformly up to 1.6× for larger windows.
+- **Designed at [1280 × 720](console-1280x720.png)** (REQ-USE-006) and scaled uniformly up to 1.6× for larger windows.
 
 ## Layout
 
 | Area | Contents |
 |---|---|
 | Header | Logo, SITE-07, alarm and offline counts (shown after the first scan), Run / Hold / Step / Rewind, clock |
-| Annunciator | One lamp per device: flashing red (unacknowledged alarm), steady red (acknowledged), hatched with a red frame (no signal or fault), amber frame (recovered), dim amber (awaiting reset) |
+| Annunciator | One lamp per device: flashing red (unacknowledged alarm), steady red (acknowledged), hatched with a flashing red frame before acknowledgement and a steady red frame afterwards (no signal or fault), amber frame (recovered), dim amber (awaiting reset) |
 | Device table | One row per device (REQ-USE-001): device, health, reading, limits, condition, setting, commands. The shared "Updated" time sits in the header row |
 | Alarms panel | Retained alarms, most urgent first, with Acknowledge all and Reset and a hint explaining when Reset will work |
 | Last command | Target, outcome (pending, accepted, rejected, no response, cancelled) with time and reason (REQ-USE-003) |
@@ -36,6 +36,8 @@ The dashboard uses these services:
 
 ## Screen states
 
+The [startup view](console-launch.png) leaves readings blank and controls disabled until the first valid scan.
+
 | State | Row | Condition | Lamp |
 |---|---|---|---|
 | Normal | Plain | Normal | Dark |
@@ -43,8 +45,8 @@ The dashboard uses these services:
 | Alarm, acknowledged | Red reading | △ Alarm: Low / High, Acknowledged | Steady red |
 | Recovered | Plain | ◇ Recovered | Amber frame |
 | Recovered and acknowledged | Plain | ◇ Recovered, Awaiting reset | Dim amber frame |
-| Offline | Hatched; last valid reading in grey with its time | No signal | Hatched, red frame |
-| Fault | Hatched; last valid reading in grey with its time | Device fault, with its cause (file and row on hover, REQ-INT-007) | Hatched, red frame |
+| [Offline](console-stale-reading.png) | Hatched; last valid reading in grey with its time | No signal | Hatched; flashing red frame until acknowledged, then steady red |
+| [Fault](console-device-fault.png) | Hatched; last valid reading in grey with its time | Device fault, with its cause (file and row on hover, REQ-INT-007) | Hatched; flashing red frame until acknowledged, then steady red |
 
 Commands are disabled for offline or faulty devices (REQ-FUN-024), with a tooltip saying why. The current setting stays lit, dimmed when disabled. Activate is enabled only when Fire Suppression is Armed, and both its commands lock once it has been Activated.
 

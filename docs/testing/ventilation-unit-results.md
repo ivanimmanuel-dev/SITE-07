@@ -54,7 +54,7 @@ The checks follow the "Tests to run" table in `docs/design/ventilation-unit.md`.
 | VU-38 | Fan health | `FanOfflineOrFault_UnknownAlarmAndEveryRequestRejected` | 2 | An Offline or Fault fan gives an Unknown alarm and every request is rejected | Pass |
 | VU-39 | Fan health | `FanRecovers_RequestsWorkAgain` | 1 | When the fan recovers, requests work again | Pass |
 | VU-40 | Fan health | `NextFanRow_DoesNotChangeModeOrSpeed` | 1 | Reading another fan-health row does not change the mode or speed | Pass |
-| VU-41 | Telemetry | `Poll_PublishesAgreedFields` | 1 | The telemetry has the agreed fields | Pass |
+| VU-41 | Telemetry | `Poll_PublishesAgreedFields` | 1 | Source/DeviceId VentilationUnit, value 75, unit %, Online status, Manual 45% setting and the input sample timestamp | Pass |
 | VU-42 | Telemetry | `Poll_ReadsOnlyItsOwnDevice` | 1 | The unit reads only VentilationUnit input | Pass |
 | VU-43 | Telemetry | `TelemetryAfterCommand_RepeatsLastSampleWithItsOwnTimestamp` | 1 | Telemetry after a command repeats the last sample with its own timestamp | Pass |
 | VU-44 | Telemetry | `TelemetryAfterAirQualityChange_RepeatsLastSampleWithItsOwnTimestamp` | 1 | Telemetry after an air-quality change repeats the last sample with its own timestamp | Pass |

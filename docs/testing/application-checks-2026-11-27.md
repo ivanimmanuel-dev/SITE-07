@@ -1,13 +1,13 @@
 # Application checks November 27 2026
 
-Tested code: `a56c1cb` on `master`. Environment: Windows, .NET SDK 11.0.100, Release configuration targeting .NET 10.
+Application source: `d631609`. Environment: Windows, .NET SDK 11.0.100, Release configuration targeting .NET 10.
 
 ## Controller and SQLite results
 
-**37 passed, 0 failed, 0 skipped.**
+**351 passed, 0 failed, 0 skipped** in the full automated suite.
 
 ```powershell
-dotnet test FiveStack.slnx -c Release --filter "FullyQualifiedName~SCADAControllerTests|FullyQualifiedName~FailureHandlingTests|FullyQualifiedName~PrototypeIntegrationTests|FullyQualifiedName~LoggerIntegrationTests|FullyQualifiedName~DataLoggerAcceptanceTests|FullyQualifiedName~SqliteDataLoggerTests"
+dotnet test FiveStack.slnx -c Release --logger "trx;LogFileName=documentation-check.trx" --results-directory TestResults/documentation-check
 ```
 
 | Check | Result |
@@ -26,6 +26,15 @@ dotnet test FiveStack.slnx -c Release --filter "FullyQualifiedName~SCADAControll
 
 ## Console integration evidence
 
+Run the [WPF checks](../../tools/WpfChecks/Program.cs) on Windows from the repository root:
+
+```powershell
+dotnet run --project tools/WpfChecks -c Release -- functional
+dotnet run --project tools/WpfChecks -c Release --no-build -- presentation
+```
+
+Each run creates an isolated SQLite database and a console capture under `TestResults/wpf-checks`. Functional mode runs 22 assertions; presentation mode runs 51. A failure returns a nonzero exit code.
+
 The WPF/backend check passed 22 cases using an isolated SQLite database. Coverage included Step and Run/Hold handlers, all nine rows, initial settings, door controls, generator and lighting commands, manual/automatic ventilation, suppression confirmation callbacks, stale readings, unavailable controls, alarm acknowledgement/reset and queued message storage.
 
 During a 4.2-second timed scan, the WPF dispatcher delivered 38 heartbeat callbacks. The complete 120-sample scenario was also exercised with accelerated polls.
@@ -40,8 +49,8 @@ The WPF window was loaded off-screen at 1280 by 720 with its real bindings and l
 
 | Measurement | Samples | Maximum |
 |---|---|---|
-| Poll request through all nine row updates and layout | 20 cycles | 214.64 ms |
-| Door command through accepted feedback, setting update and layout | 20 alternating Lock/Unlock actions | 39.34 ms |
+| Poll request through all nine row updates and layout | 20 cycles | 180.76 ms |
+| Door command through accepted feedback, setting update and layout | 20 alternating Lock/Unlock actions | 58.13 ms |
 
 Timing covers request handling, WPF bindings and layout completion. Both maxima were below two seconds, and displayed values and outcomes matched the telemetry and command results.
 
