@@ -1,4 +1,4 @@
-# Sprint 2 checks November 27 2026
+# Application checks November 27 2026
 
 Tested code: `a56c1cb` on `master`. Environment: Windows, .NET SDK 11.0.100, Release configuration targeting .NET 10. Checks were run from Ivan's checkout.
 
@@ -51,10 +51,6 @@ Both maxima were below two seconds. These are software binding/layout timings fr
 
 [PR 41](https://github.com/ivanimmanuel-dev/CSCN72030-Sec2-Group7/pull/41) was approved by Navkiratkaur19 and merged. The review recorded a successful build, 351 passing tests, clean WPF startup/shutdown and the retained-alarm flow. The controller interface, module setup and console behavior are documented in [controller design](../design/scada-controller.md), [console design](../design/main-dashboard.md) and [logger usage](../implementation/data-logger.md).
 
-## Remaining checks
+## Coverage
 
-- A timed task by someone unfamiliar with the HMI. Ivan's rehearsal is a familiar-user check.
-- The team rehearsal on the single published demo build and its database walkthrough.
-- The Test Plan Sampler and professor demonstration, which are tracked separately.
-
-These open items remain open on Planner; this report records the checks actually completed.
+This record covers the automated checks and the reported familiar-user checks above. A timed test with an unfamiliar participant has not yet been recorded.

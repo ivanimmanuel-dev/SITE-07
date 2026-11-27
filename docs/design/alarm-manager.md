@@ -86,4 +86,4 @@ Keep state changes consistent if telemetry and operator actions arrive on differ
 | Telemetry arrives during an action | State and emitted transitions remain consistent |
 | Dispose the manager, then publish telemetry | No later update reaches the manager |
 
-These cases cover T19 and prepare T54/T61. Main SRS references are REQ-FUN-014 through 017, REQ-FUN-022 through 024, REQ-INT-002 and 004, and US-09.
+SRS references: REQ-FUN-014 through 017, REQ-FUN-022 through 024, REQ-INT-002 and 004, and US-09.

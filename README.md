@@ -90,5 +90,3 @@ See [terminal checks](docs/testing/terminal-checks.md) for its menu and expected
 The operator console is in `FiveStack.wpf`, the SCADA modules are in `FiveStack`, and automated tests are in `FiveStack.Tests`.
 
 See the [console design](docs/design/main-dashboard.md), [module designs](docs/design/), [implementation notes](docs/implementation/) and [test records](docs/testing/) for the supporting details.
-
-FiveStack · CSCN72030 · Group 7

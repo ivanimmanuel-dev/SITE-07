@@ -1,6 +1,6 @@
 # TemperatureSensor test results
 
-Recorded component results for T44, followed by references to related integration tests.
+Recorded component results, followed by references to related integration tests.
 
 | Item | Value |
 |---|---|
@@ -42,4 +42,3 @@ These design checks need more than the sensor, so they are covered in the integr
 ## Not covered by these results
 
 - Dashboard presentation and interactions. These results cover the sensor and related backend tests; the current console's display checks are manual.
-- The Test Plan Sampler cases for the Sprint 2 demonstration.

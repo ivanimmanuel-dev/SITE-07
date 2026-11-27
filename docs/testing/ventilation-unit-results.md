@@ -1,6 +1,6 @@
 # VentilationUnit test results
 
-Recorded component results for T56, followed by references to related integration tests.
+Recorded component results, followed by references to related integration tests.
 
 | Item | Value |
 |---|---|
@@ -81,4 +81,3 @@ These design checks need more than the unit, so they are covered in the integrat
 ## Not covered by these results
 
 - Dashboard command feedback. The current console includes ventilation controls; this run covered backend behavior rather than WPF interactions.
-- The Test Plan Sampler cases for the Sprint 2 demonstration.

@@ -20,7 +20,7 @@
   </ItemGroup>
 
   <!-- The short, predictable data these tests were written against. The application's
-       SimulationData holds the longer demonstration scenario. -->
+       SimulationData holds the longer input scenario. -->
   <ItemGroup>
     <None Include="Fixtures\SimulationData\*.csv">
       <Link>Fixtures\SimulationData\%(Filename)%(Extension)</Link>

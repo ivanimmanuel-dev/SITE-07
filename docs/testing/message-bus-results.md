@@ -1,6 +1,6 @@
 # MessageBus test results
 
-Recorded automated results for T31, including delivery, shutdown and bus-level timings.
+Recorded automated results covering delivery, shutdown and bus-level timings.
 
 | Item | Value |
 |---|---|
@@ -21,7 +21,7 @@ Recorded automated results for T31, including delivery, shutdown and bus-level t
 | MB-05 | Delivery | `Publish_ThreeSubscribers_EachCalledOnce` | Three subscribers to one type are each called once | Pass | REQ-FUN-005 |
 | MB-06 | Delivery | `Publish_Twice_EachSubscriberCalledTwice` | Two publications reach each subscriber twice in total | Pass | REQ-FUN-005 |
 | MB-07 | Delivery | `Publish_CallsSubscribersInSubscribeOrder` | Subscribers are called in the order they subscribed | Pass | Design: Behaviour |
-| MB-08 | Delivery | `Publish_OnlyReachesSubscribersOfThatType` | Subscribers of other message types receive nothing | Pass | T25: keep unrelated types separate |
+| MB-08 | Delivery | `Publish_OnlyReachesSubscribersOfThatType` | Subscribers of other message types receive nothing | Pass | Exact-type routing |
 | MB-09 | Delivery | `Publish_WithNoSubscribers_DoesNothing` | Publishing with no subscribers raises no error | Pass | Design: Behaviour |
 | MB-10 | Delivery | `Publish_InsideHandler_BothPublicationsDeliveredOnceInOrder` | A handler that publishes during delivery: both publications reach their subscribers once, in order | Pass | Design: nested publish |
 | MB-11 | Delivery | `Publish_HandlerThrows_OthersStillCalledAndAggregateExceptionThrown` | Other handlers still run; Publish then throws an AggregateException | Pass | Design: handler failure |
@@ -31,7 +31,7 @@ Recorded automated results for T31, including delivery, shutdown and bus-level t
 | MB-15 | Unsubscribe | `Subscribe_SameHandlerTwice_CalledTwiceUntilOneHandleDisposed` | The same handler subscribed twice is called twice; disposing one handle leaves the other | Pass | Design: Behaviour |
 | MB-16 | Unsubscribe | `Unsubscribe_InsideHandler_GetsNothingLater` | A handler that unsubscribes itself gets nothing later | Pass | REQ-FUN-005 |
 | MB-17 | Unsubscribe | `Subscribe_InsideHandler_NewHandlerStartsNextPublication` | A handler added during delivery misses that publication and receives the next | Pass | Design: Behaviour |
-| MB-18 | Shared instance | `TwoModulesGivenSameBus_MessageFromOneReachesTheOther` | Two modules given the same bus: a message from one reaches the other | Pass | REQ-FUN-005, T25 |
+| MB-18 | Shared instance | `TwoModulesGivenSameBus_MessageFromOneReachesTheOther` | Two modules given the same bus: a message from one reaches the other | Pass | REQ-FUN-005 |
 | MB-19 | Threads | `Publish_FromSeveralThreads_NoLostOrDoubledDeliveries` | Concurrent publishers: no lost or doubled deliveries | Pass | REQ-NFR-009 |
 | MB-20 | Threads | `SubscribeAndUnsubscribe_WhilePublishing_DoesNotBreakDelivery` | Subscribing and unsubscribing while publishing does not break delivery | Pass | REQ-NFR-009 |
 | MB-21 | Shutdown | `DisposedBus_PublishOrSubscribe_ThrowsObjectDisposedException` | After Dispose, Publish and Subscribe throw ObjectDisposedException | Pass | REQ-FUN-023 |

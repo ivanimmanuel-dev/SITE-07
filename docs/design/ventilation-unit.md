@@ -103,4 +103,4 @@ Each cycle it publishes one TelemetryRecord with Source and DeviceId set to Vent
 
 The target-isolation and HMI feedback checks also need SCADAController and MainDashboard.
 
-This covers T23 and prepares T48 and T56. Main SRS references are REQ-FUN-008 to 010, 016, 018, 024 and REQ-NFR-002, REQ-INT-002 and 003.
+SRS references: REQ-FUN-008 to 010, 016, 018, 024 and REQ-NFR-002, REQ-INT-002 and 003.

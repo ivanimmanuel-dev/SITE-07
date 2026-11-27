@@ -83,4 +83,4 @@ The implemented handler-failure behavior is covered by MessageBusTests.
 
 The shared-instance check also needs the SCADAController startup integration.
 
-This covers T04 and prepares T16, T25 and T31. Main SRS references are REQ-FUN-005, 019, 022 and 023, REQ-NFR-002 and 009, and REQ-INT-002 to 004.
+SRS references: REQ-FUN-005, 019, 022 and 023, REQ-NFR-002 and 009, and REQ-INT-002 to 004.

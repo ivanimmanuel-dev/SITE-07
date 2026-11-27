@@ -70,4 +70,4 @@ AlarmManager publishes Raised, ConditionCleared, Acknowledged and Reset events. 
 | Change the summary through acknowledgement, clearing and reset | HMI/telemetry update without creating a source alarm from the summary |
 | Recover with valid Online signal health | Readings resume and local alarm is reevaluated; retained faults follow normal acknowledgement/reset rules |
 
-This covers T15. T19 handles AlarmManager, T38 implements AlarmSystem and T47 covers testing/review. Main SRS references are REQ-FUN-014 through 018, 024 and REQ-INT-001 through 004, 006.
+SRS references: REQ-FUN-014 through 018, 024 and REQ-INT-001 through 004, 006.

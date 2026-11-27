@@ -61,6 +61,6 @@ Run from the repository root:
 dotnet test FiveStack.slnx -c Release --filter "FullyQualifiedName~SCADAControllerTests|FullyQualifiedName~PrototypeIntegrationTests|FullyQualifiedName~LoggerIntegrationTests|FullyQualifiedName~FailureHandlingTests"
 ```
 
-These cover registration, polling, target isolation, correlated rejections, subscriber failures, nine-device integration and logging pause/recovery. The [Sprint 1 controller report](../testing/scada-controller-results.md) records the earlier component run.
+These cover registration, polling, target isolation, correlated rejections, subscriber failures, nine-device integration and logging pause/recovery. The [controller report](../testing/scada-controller-results.md) records the earlier component run.
 
 SRS references: REQ-FUN-002, 006, 018–025; REQ-INT-003, 006; REQ-NFR-009.

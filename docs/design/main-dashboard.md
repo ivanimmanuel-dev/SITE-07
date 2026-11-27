@@ -61,7 +61,7 @@ Commands are disabled for offline or faulty devices (REQ-FUN-024), with a toolti
 - HMI-09: Invalid readings are handled correctly.
 - HMI-10: Repeated telemetry updates do not freeze the dashboard.
 
-The demonstration scenario in `FiveStack/SimulationData` exercises each of these within two minutes: lost signal (20 s), a temperature alarm (41 s), an actuator fault (60 s), a pressure alarm (78 s) and an air-quality alarm (100 s).
+The input scenario in `FiveStack/SimulationData` exercises each of these within two minutes: lost signal (20 s), a temperature alarm (41 s), an actuator fault (60 s), a pressure alarm (78 s) and an air-quality alarm (100 s).
 
 ## 7. Implementation
 
@@ -76,6 +76,6 @@ The demonstration scenario in `FiveStack/SimulationData` exercises each of these
 
 ## 8. Original wireframe
 
-The Sprint 1 wireframe below planned the nine-device layout. The console replaced its device cards with one row per device to meet REQ-USE-001.
+The earlier wireframe uses device cards. The current console uses one row per device.
 
-![MainDashboard Sprint 1 wireframe](main-dashboard-wireframe.png)
+![Earlier dashboard wireframe](main-dashboard-wireframe.png)

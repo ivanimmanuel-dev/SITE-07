@@ -1,4 +1,4 @@
-# Controller, generator and lighting: Sprint 1 results
+# Controller generator and lighting test results
 
 ## Environment
 

@@ -64,4 +64,4 @@ The device publishes every cycle, even when the value has not changed, because D
 
 The alarm event and rejected-command checks also need AlarmManager and SCADAController.
 
-This covers T24 and prepares T40 and T44. Main SRS references are REQ-FUN-001, 002, 016 and 024, and REQ-INT-001 and 002.
+SRS references: REQ-FUN-001, 002, 016 and 024, and REQ-INT-001 and 002.

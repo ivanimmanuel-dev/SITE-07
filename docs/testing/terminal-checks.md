@@ -6,7 +6,7 @@ Use the terminal prototype to check the shared backend without the WPF console. 
 dotnet run --project FiveStack -- FiveStack.Tests/Fixtures/SimulationData
 ```
 
-This selects the short, predictable test fixtures. Leaving off the folder argument uses the 120-sample demonstration files in `FiveStack/SimulationData`, so the sequences below require the explicit fixture path.
+This selects the short, predictable test fixtures. Leaving off the folder argument uses the 120-sample input files in `FiveStack/SimulationData`, so the sequences below require the explicit fixture path.
 
 ## Menu
 
