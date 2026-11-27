@@ -25,13 +25,13 @@ For the six controllable devices, the file supplies condition readings such as f
 
 ## Reader operations
 
-Use the SRS's IInputSource contract for device input. Its operations are:
+`IInputSource` provides:
 
 - ReadNext(deviceId) returns the next sample for that device.
 - Reset() closes open files and returns every device to its first data row.
 - Dispose() releases the input files during shutdown.
 
-A result includes DeviceId, nullable Value, Unit, OperatingStatus, TimestampUtc and a fault description when needed. The shared input types are implemented in FiveStack/Simulation.
+A result includes DeviceId, nullable Value, Unit, OperatingStatus, TimestampUtc and a fault description when needed. Input types are in `FiveStack/Simulation`.
 
 ## Reading and faults
 
@@ -81,4 +81,4 @@ using IInputSource input = new SimulationDataReader();
 InputSample sample = input.ReadNext("TemperatureSensor");
 ```
 
-The default folder is SimulationData beside the executable. `FiveStack/SimulationData` holds a two-minute input scenario and is copied there when building; the integration tests use the short, predictable files in `FiveStack.Tests/Fixtures/SimulationData`. Pass a different directory to the constructor for test scenarios. PollingLoop schedules the terminal prototype once per second, and the WPF console holds scanning while a logging fault is unresolved. A reader fault carries the file path and cause, which devices pass on as `TelemetryRecord.Reason`. Device classes handle stale display, local alarms and control settings.
+The default folder is SimulationData beside the executable. `FiveStack/SimulationData` holds a two-minute input scenario and is copied there when building; the integration tests use the short, predictable files in `FiveStack.Tests/Fixtures/SimulationData`. Pass a different directory to the constructor for test scenarios. PollingLoop schedules the terminal prototype once per second, and the WPF console holds scanning while a logging fault is unresolved. A reader fault carries the file path and cause, which devices pass on as `TelemetryRecord.Reason`. Devices retain their last valid reading, calculate local alarms and maintain control settings; the dashboard displays stale readings.

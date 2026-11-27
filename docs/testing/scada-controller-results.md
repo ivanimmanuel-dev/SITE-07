@@ -7,7 +7,9 @@
 
 ## Command
 
+```powershell
 dotnet test FiveStack.slnx
+```
 
 ## Result
 
@@ -19,21 +21,21 @@ dotnet test FiveStack.slnx
 
 ## Coverage
 
-The suite includes the existing team tests and 52 added cases for:
+The suite includes 52 controller and device cases covering:
+
 - BackupGenerator.
 - EmergencyLighting.
 - Initial SCADAController flow.
 - CSV integration and recovery.
-- Failure handling requested during PR review.
+- Subscriber failure handling.
 
 ## Subscriber failure cases
 
 Four subscriber-failure tests passed:
+
 - Generator telemetry is published when a result subscriber throws.
 - Lighting telemetry is published when a result subscriber throws.
 - PollOnce continues polling other devices when one device fails.
 - SendCommand delivers the command and reports subscriber failures.
 
-## Scope
-
-This recorded run covered component and CSV/controller integration tests before the full WPF console and SQLite integration. It did not exercise the current dashboard or application shutdown flow.
+For WPF and SQLite results, see [application checks](application-checks-2026-11-27.md).

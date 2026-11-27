@@ -1,19 +1,19 @@
-# FiveStack MainDashboard — WPF Operator Console
+# MainDashboard
 
-## 1. Purpose
+## Purpose
 
 The MainDashboard is the graphical HMI for SITE-07. Operators use it to monitor all nine devices, operate the controllable ones, and handle alarms. It runs on Windows (C#, WPF, .NET 10) and reads the same simulated inputs as the rest of the system.
 
 ![Operator console during a temperature alarm](console-temperature-alarm.png)
 
-## 2. Design principles
+## Design principles
 
 - **Grey when healthy.** Colour only appears when something needs attention: red for a problem now, amber for a problem that has recovered, flashing for anything not yet acknowledged.
 - **Text and symbol, never colour alone** (REQ-USE-002). Every abnormal state has a drawn symbol and a word.
 - **One instrument font.** Bahnschrift for labels, values, states and buttons; Segoe UI only for sentences.
 - **Designed at 1280 × 720** (REQ-USE-006) and scaled uniformly up to 1.6× for larger windows.
 
-## 3. Layout
+## Layout
 
 | Area | Contents |
 |---|---|
@@ -25,16 +25,16 @@ The MainDashboard is the graphical HMI for SITE-07. Operators use it to monitor 
 | Event log | Newest first; follows new entries unless the operator has scrolled down to read history |
 | Status bar | Scan state ("Scanning...", "Scan on hold, data from …"); logging failures with Retry logging |
 
-## 4. Communication interfaces
+## Communication interfaces
 
-The dashboard depends only on interfaces (REQ-INT-006):
+The dashboard uses these services:
 
 - **`IController`** (implemented by SCADAController): `PollOnce()`, `SendCommand(deviceId, action, payload)`, `GetLatestTelemetry(deviceId)`, and the `TelemetryReceived` and `CommandCompleted` events. Events arrive on the publishing thread and are dispatched to the WPF UI thread.
 - **`IAlarmActions`** (implemented by AlarmManager): the retained alarm list behind the alarm panel, lamps and condition column.
 - **`FireSuppressionActions`**: sends Activate only after the operator confirms (REQ-USE-004).
 - **`DataLogger.StatusChanged`**: logging health; a failure holds scanning, disables the scan controls and shows Retry logging (REQ-FUN-021).
 
-## 5. Screen states
+## Screen states
 
 | State | Row | Condition | Lamp |
 |---|---|---|---|
@@ -48,22 +48,24 @@ The dashboard depends only on interfaces (REQ-INT-006):
 
 Commands are disabled for offline or faulty devices (REQ-FUN-024), with a tooltip saying why. The current setting stays lit, dimmed when disabled. Activate is enabled only when Fire Suppression is Armed, and both its commands lock once it has been Activated.
 
-## 6. Operator test cases
+## Operator test cases
 
-- HMI-01: The dashboard displays all configured devices.
-- HMI-02: Telemetry updates the correct device.
-- HMI-03: Alarms trigger visible warnings.
-- HMI-04: Lock commands produce feedback.
-- HMI-05: Unlock commands update the displayed state.
-- HMI-06: Invalid commands display rejection messages.
-- HMI-07: Offline devices display unavailable status.
-- HMI-08: Device recovery restores normal monitoring.
-- HMI-09: Invalid readings are handled correctly.
-- HMI-10: Repeated telemetry updates do not freeze the dashboard.
+| Case | Action or condition | Expected result |
+|---|---|---|
+| HMI-01 | Open the console at 1280 × 720 | All nine device rows and their controls fit; device names remain readable |
+| HMI-02 | Step through valid samples | Each reading, range marker and local condition updates in its device row |
+| HMI-03 | Step into a temperature alarm | Temperature row and lamp show an unacknowledged alarm; the alarm panel identifies the source |
+| HMI-04 | Lock an Online lab door | Locked setting and accepted command feedback appear |
+| HMI-05 | Unlock the door | Unlocked setting and accepted feedback appear; other device settings stay unchanged |
+| HMI-06 | Submit ventilation speed 150 in Manual mode | Rejection explains the 0–100 range; the previous speed remains |
+| HMI-07 | Step into an Offline sample | Last valid reading and time remain visible; unavailable controls are disabled |
+| HMI-08 | Advance from unavailable input to a valid sample | Current reading and availability return; retained alarms follow acknowledgement/reset rules |
+| HMI-09 | Read a malformed sample | Fault identifies the source and cause; the last valid reading remains visible |
+| HMI-10 | Run scans while operating controls | The window remains responsive and command outcomes appear |
 
-The input scenario in `FiveStack/SimulationData` exercises each of these within two minutes: lost signal (20 s), a temperature alarm (41 s), an actuator fault (60 s), a pressure alarm (78 s) and an air-quality alarm (100 s).
+The input scenario in `FiveStack/SimulationData` supplies lost signal (20 s), a temperature alarm (41 s), an actuator fault (60 s), a pressure alarm (78 s) and an air-quality alarm (100 s). Exercise controls during valid Online input; use a malformed CSV row for HMI-09.
 
-## 7. Implementation
+## Implementation
 
 | File | Responsibility |
 |---|---|
@@ -73,9 +75,3 @@ The input scenario in `FiveStack/SimulationData` exercises each of these within 
 | `FiveStack.wpf/DeviceProfiles.cs` | Display names, alarm limits and the commands each device offers |
 | `FiveStack.wpf/DialogWindow.xaml(.cs)` | Fire suppression confirmation and the unsaved-messages notice |
 | `FiveStack.wpf/Theme/` | Colours and styles, range bar, state symbols, window frame |
-
-## 8. Original wireframe
-
-The earlier wireframe uses device cards. The current console uses one row per device.
-
-![Earlier dashboard wireframe](main-dashboard-wireframe.png)

@@ -52,4 +52,4 @@ These flows are covered in `PrototypeIntegrationTests` and `PollingLoopTests`. W
 
 ## Save an execution record
 
-Record the tested commit, command or scenario, expected result, actual result and pass/fail. Keep reviewed summaries and selected TRX evidence in `docs/testing`; put temporary run output in the ignored `TestResults` folder. Existing dated reports describe their recorded builds.
+Record the tested commit, command or scenario, expected result, actual result and pass/fail. Keep result summaries and selected TRX evidence in `docs/testing`; put temporary run output in the ignored `TestResults` folder.

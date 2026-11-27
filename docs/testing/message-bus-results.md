@@ -1,7 +1,5 @@
 # MessageBus test results
 
-Recorded automated results covering delivery, shutdown and bus-level timings.
-
 | Item | Value |
 |---|---|
 | Code tested | commit `4dba951` |
@@ -62,9 +60,4 @@ REQ-NFR-003 asks for each telemetry update and command outcome to appear in the 
 
 In these runs the maximum full-cycle measurement was 0.114 ms. The automated limits are 100 ms per cycle and 2 seconds for the concurrent run.
 
-These measurements stop at the bus subscribers. REQ-NFR-003 also needs an end-to-end dashboard measurement covering the hand-off to the UI thread and rendering.
-
-## Not covered by these results
-
-- Integration with SCADAController startup and shutdown order (REQ-FUN-022 and 023), which needs the full application.
-- Complete WPF and SQLite integration.
+Timing covers delivery to bus subscribers. See [application checks](application-checks-2026-11-27.md) for controller, WPF layout and SQLite results.

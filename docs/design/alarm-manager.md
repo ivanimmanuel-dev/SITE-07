@@ -8,7 +8,7 @@ Subscribe to TelemetryRecord on the shared MessageBus. Track the latest input st
 
 Keep alarms by DeviceId and ConditionId. Use separate condition IDs for a device's reading alarm and input fault, so a bad reading cannot overwrite another retained condition.
 
-Each retained alarm includes its source, condition, active/cleared state and acknowledgement state. Retain the latest abnormal reading, unit and timestamp to explain the condition after recovery. The dashboard separately remembers when it first observes each raised condition for its "since" time. The shared types are implemented in FiveStack/Alarms and FiveStack/Messaging.
+Each retained alarm includes its source, condition, active/cleared state and acknowledgement state. Retain the latest abnormal reading, unit and timestamp to explain the condition after recovery. The dashboard separately remembers when it first observes each raised condition for its "since" time.
 
 | Device update | What happens |
 |---|---|
@@ -19,11 +19,11 @@ Each retained alarm includes its source, condition, active/cleared state and ack
 | Same condition repeated | Update the latest source information without creating another retained record or Raised event. |
 | A cleared condition becomes active again | Mark it active and unacknowledged and publish Raised again. |
 
-Use the device's local alarm for its threshold decision. Online input is usable only when its value, unit and range meet the SRS. Unknown device IDs do not create registered sources or satisfy reset checks.
+Use the device's local alarm for its threshold decision. Online input must have a finite value, the expected unit and a value within the device's accepted range. Unknown device IDs do not create registered sources or satisfy reset checks.
 
 ## Acknowledge and Reset
 
-Acknowledge marks every currently retained alarm as acknowledged, including ones whose conditions have already cleared. Active conditions stay active.
+Acknowledge marks every retained alarm as acknowledged, including ones whose conditions have already cleared. Active conditions stay active.
 
 Reset is allowed only when:
 

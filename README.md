@@ -69,7 +69,7 @@ Built with C#, .NET 10 and WPF. A shared publish/subscribe MessageBus connects t
 
 Devices read looped CSV inputs from `FiveStack/SimulationData` for repeatable facility scenarios. Automated integration tests use separate short fixtures in `FiveStack.Tests/Fixtures/SimulationData`.
 
-## Checks
+## Tests
 
 ```powershell
 dotnet test FiveStack.slnx -c Release
@@ -85,7 +85,7 @@ dotnet run --project FiveStack -- FiveStack.Tests/Fixtures/SimulationData
 
 See [terminal checks](docs/testing/terminal-checks.md) for its menu and expected results.
 
-## Project notes
+## Repository layout
 
 The operator console is in `FiveStack.wpf`, the SCADA modules are in `FiveStack`, and automated tests are in `FiveStack.Tests`.
 

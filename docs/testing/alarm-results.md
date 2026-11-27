@@ -8,4 +8,4 @@
 
 The alarm cases cover signal health, command correlation and rejection, acknowledgement, all reset gates, clear-before-acknowledgement, recurring conditions, separate input faults, snapshot isolation, subscription disposal, concurrent updates and throwing event/result/telemetry subscribers. The integration case runs all nine real device classes through the CSV reader, shared bus and controller, then acknowledges, clears and resets a temperature alarm.
 
-Prototype host registration and HMI checks are separate from this run.
+For host and HMI results, see [application checks](application-checks-2026-11-27.md).

@@ -9,11 +9,11 @@ Environment: Windows, .NET SDK 10.0.403, Release configuration.
 | Acceptance tests | `ceeedf7` with one MSTest worker | Full solution suite | 349 passed, 0 failed, 0 skipped |
 | Combined logger tests | `ceeedf7` | DataLogger filter | 11 passed, 0 failed |
 
-The persistence build built with zero errors and warnings. The recorded package audit found no known vulnerable packages with Microsoft.Data.Sqlite 10.0.15 and SQLitePCLRaw.bundle_e_sqlite3 3.0.5.
+The persistence build completed with zero errors and warnings. The recorded package audit found no known vulnerable packages with Microsoft.Data.Sqlite 10.0.15 and SQLitePCLRaw.bundle_e_sqlite3 3.0.5.
 
 ## Full-suite command
 
-The single-worker settings file is now named `single-worker.runsettings`. To repeat that configuration:
+To repeat the single-worker configuration:
 
 ```powershell
 dotnet test FiveStack.slnx -c Release --no-build --settings docs/testing/single-worker.runsettings --logger "trx;LogFileName=logger-single-worker.trx" --results-directory TestResults
@@ -29,4 +29,4 @@ A later parallel run recorded a 117 ms maximum-cycle outlier. The complete suite
 
 The recorded checks covered the 16-message batch after reopening, metadata and full payloads, duplicate preservation, SQL parameters, actual SQLite locking, initialization failure, queued-write retention, blocked close, retry, controller pause/resume, concurrent producers and callback failures.
 
-This run covered database and backend behavior. WPF interactions and usability timings require separate execution records. See the current [manual console checks](data-logger-tests.md#manual-console-checks) when verifying a new build.
+See [application checks](application-checks-2026-11-27.md) for WPF results and the [manual console checks](data-logger-tests.md#manual-console-checks) to verify storage recovery in a new build.

@@ -45,7 +45,7 @@ Each cycle it publishes one TelemetryRecord:
 | LocalAlarmState | Normal, Alarm or Unknown |
 | ControlState | Empty, because it is read-only |
 
-The device publishes every cycle, even when the value has not changed, because DataLogger must store every message. It never uses WPF controls or SQLite directly. The shared bus and message types are implemented in FiveStack/Messaging.
+The device publishes every cycle, even when the value has not changed, because DataLogger must store every message. It never uses WPF controls or SQLite directly.
 
 ## Tests to run
 

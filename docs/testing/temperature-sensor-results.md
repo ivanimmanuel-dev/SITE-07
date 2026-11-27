@@ -1,7 +1,5 @@
 # TemperatureSensor test results
 
-Recorded component results, followed by references to related integration tests.
-
 | Item | Value |
 |---|---|
 | Code tested | commit `461b13d` |
@@ -31,7 +29,7 @@ The checks follow the "Tests to run" table in `docs/design/temperature-sensor.md
 
 ## Checked in other test classes
 
-These design checks need more than the sensor, so they are covered in the integration tests. They are part of the full run, not the filtered run above.
+Run these integration cases with the full suite:
 
 | Check | Test |
 |---|---|
@@ -39,6 +37,4 @@ These design checks need more than the sensor, so they are covered in the integr
 | The controller rejects a command sent to the read-only sensor | `PrototypeIntegrationTests.RejectedRequests_ReadOnlySensorUnknownDeviceUnsupportedActionAndBadSpeed` |
 | Alarm events and retained alarms for all nine devices, including TemperatureSensor | `AlarmFlowTests.RealNineDeviceCsvFlow_AcknowledgesClearsAndResets` |
 
-## Not covered by these results
-
-- Dashboard presentation and interactions. These results cover the sensor and related backend tests; the current console's display checks are manual.
+For dashboard results, see [application checks](application-checks-2026-11-27.md).

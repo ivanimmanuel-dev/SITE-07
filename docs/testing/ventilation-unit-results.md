@@ -1,7 +1,5 @@
 # VentilationUnit test results
 
-Recorded component results, followed by references to related integration tests.
-
 | Item | Value |
 |---|---|
 | Code tested | commit `461b13d` |
@@ -69,7 +67,7 @@ The checks follow the "Tests to run" table in `docs/design/ventilation-unit.md`.
 
 ## Checked in other test classes
 
-These design checks need more than the unit, so they are covered in the integration tests. They are part of the full run, not the filtered run above.
+Run these integration cases with the full suite:
 
 | Check | Test |
 |---|---|
@@ -78,6 +76,4 @@ These design checks need more than the unit, so they are covered in the integrat
 | The controller rejects a speed of 150 | `PrototypeIntegrationTests.RejectedRequests_ReadOnlySensorUnknownDeviceUnsupportedActionAndBadSpeed` |
 | Command round trip through a real VentilationUnit, each step under 100 ms | `MessageBusTimingTests.CommandRoundTrip_ThroughRealVentilationUnit_ReturnsResultAndTelemetryQuickly` |
 
-## Not covered by these results
-
-- Dashboard command feedback. The current console includes ventilation controls; this run covered backend behavior rather than WPF interactions.
+For dashboard command-feedback results, see [application checks](application-checks-2026-11-27.md).

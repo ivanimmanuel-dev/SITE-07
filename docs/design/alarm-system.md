@@ -44,11 +44,11 @@ AlarmSystem implements IControllableDevice and its monitoring contract. It reads
 
 SCADAController validates requests before routing them. AlarmSystem also checks its target, supported action, payload and availability. Both actions take no value payload. Reject invalid requests or requests while the device is Offline/Fault.
 
-Acknowledge marks all currently retained alarms as acknowledged and preserves their active conditions.
+Acknowledge marks all retained alarms as acknowledged and preserves their active conditions.
 
 Reset removes retained alarms only when all conditions have cleared, all source devices have valid Online readings and all retained alarms are acknowledged. Otherwise, preserve the records and explain the blocked reset.
 
-AlarmManager publishes Raised, ConditionCleared, Acknowledged and Reset events. The controller supplies HMI updates, and DataLogger stores the bus messages. The shared interfaces and message records are implemented.
+AlarmManager publishes Raised, ConditionCleared, Acknowledged and Reset events. The controller supplies HMI updates, and DataLogger stores the bus messages.
 
 ## Tests to run
 

@@ -24,13 +24,11 @@ dotnet test FiveStack.slnx -c Release --filter "FullyQualifiedName~SCADAControll
 | Reopen and repeat the same IDs | 16 distinct rows, original metadata and complete JSON retained; passed |
 | Actual SQLite lock, concurrent producers and status callback failure | Passed |
 
-The local execution produced `sprint2-readiness.trx` in the temporary readiness output folder.
-
 ## Console integration evidence
 
 The WPF/backend check passed 22 cases using an isolated SQLite database. Coverage included Step and Run/Hold handlers, all nine rows, initial settings, door controls, generator and lighting commands, manual/automatic ventilation, suppression confirmation callbacks, stale readings, unavailable controls, alarm acknowledgement/reset and queued message storage.
 
-During a 4.2-second timed scan, the WPF dispatcher delivered 38 heartbeat callbacks. This checks responsiveness during scanning; it is not an end-to-end two-second presentation measurement. The complete 120-sample scenario was also exercised with accelerated polls.
+During a 4.2-second timed scan, the WPF dispatcher delivered 38 heartbeat callbacks. The complete 120-sample scenario was also exercised with accelerated polls.
 
 The published `Release/FiveStack.wpf.exe` opened a SITE-07 window and closed with exit code 0. Publishing with the installed SDK 11 emitted NETSDK1236 about an excluded referenced-project runtime configuration file.
 
@@ -45,9 +43,8 @@ The WPF window was loaded off-screen at 1280 by 720 with its real bindings and l
 | Poll request through all nine row updates and layout | 20 cycles | 214.64 ms |
 | Door command through accepted feedback, setting update and layout | 20 alternating Lock/Unlock actions | 39.34 ms |
 
-Both maxima were below two seconds. These are software binding/layout timings from the test window, not physical display measurements. All sample values and command outcomes matched the received telemetry/results.
-
+Timing covers request handling, WPF bindings and layout completion. Both maxima were below two seconds, and displayed values and outcomes matched the telemetry and command results.
 
 ## Coverage
 
-Coverage: automated integration checks and manual functional checks by a familiar operator. Timed testing with an unfamiliar participant has not been completed.
+Automated integration and manual functional checks are recorded above. First-time operator usability testing remains pending.

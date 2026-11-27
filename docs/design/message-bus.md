@@ -29,8 +29,6 @@ For commands and results, DeviceId is the target. A result repeats its command's
 
 ## Interface
 
-Implemented signatures:
-
 ```csharp
 public interface IMessageBus
 {
@@ -53,8 +51,6 @@ public interface IMessageBus
 - A handler that throws does not stop the others. The remaining handlers still run, then Publish throws an AggregateException with the errors.
 - A null message or handler throws ArgumentNullException.
 - Dispose on the bus is for shutdown. It stops new publications and waits for deliveries already in progress to finish. Subscriptions are removed once nothing is delivering, so a handler in an in-progress delivery can still publish to them. A handler that disposes the bus does not wait for itself; the delivery that finishes last removes the subscriptions. Delivery tracking belongs to each bus, so being inside one bus's handler never affects another bus. Publish or Subscribe from outside a delivery after Dispose starts throws ObjectDisposedException.
-
-The implemented handler-failure behavior is covered by MessageBusTests.
 
 ## Tests to run
 
@@ -93,11 +89,9 @@ Create the devices with the same bus, then pass them to the controller:
 using var bus = new MessageBus();
 using var input = new SimulationDataReader();
 
-// Create the devices first, each with the same bus.
 using var fan = new VentilationUnit(input, bus);
 var temperature = new TemperatureSensor(input, bus);
 
-// The controller receives the bus and the devices it will poll.
 using var controller = new SCADAController(bus, [fan, temperature]);
 ```
 
@@ -117,7 +111,6 @@ var command = new ControlCommand
 Keep each subscription handle and dispose it when its owner closes:
 
 ```csharp
-// Subscribe. Keep the handle, because disposing it unsubscribes.
 IDisposable subscription = bus.Subscribe<TelemetryRecord>(record =>
 {
     Console.WriteLine($"{record.DeviceId}: {record.Value}");
@@ -133,5 +126,5 @@ bus.Publish(new TelemetryRecord
     LocalAlarmState = LocalAlarmState.Normal
 });
 
-subscription.Dispose();   // no later messages reach the handler
+subscription.Dispose();
 ```
