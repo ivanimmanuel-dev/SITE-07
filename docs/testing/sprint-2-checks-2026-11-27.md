@@ -36,13 +36,23 @@ The published `Release/FiveStack.wpf.exe` opened a SITE-07 window and closed wit
 
 Ivan reported that keyboard access, focus, door controls, activation confirmation/cancellation and resizing worked in his manual check. The automated suppression check used the confirmation callback; the actual dialog was part of the manual check.
 
+## Minimum window and update timings
+
+The WPF window was loaded off-screen at 1280 by 720 with its real bindings and layout. Its content was rendered for inspection. All nine device names fit their allocated width, including Backup Generator; the earlier apparent clipping was not reproduced.
+
+| Measurement | Samples | Maximum |
+|---|---|---|
+| Poll request through all nine row updates and layout | 20 cycles | 214.64 ms |
+| Door command through accepted feedback, setting update and layout | 20 alternating Lock/Unlock actions | 39.34 ms |
+
+Both maxima were below two seconds. These are software binding/layout timings from the test window, not physical display measurements. All sample values and command outcomes matched the received telemetry/results.
+
 ## Review and documentation
 
 [PR 41](https://github.com/ivanimmanuel-dev/CSCN72030-Sec2-Group7/pull/41) was approved by Navkiratkaur19 and merged. The review recorded a successful build, 351 passing tests, clean WPF startup/shutdown and the retained-alarm flow. The controller interface, module setup and console behavior are documented in [controller design](../design/scada-controller.md), [console design](../design/main-dashboard.md) and [logger usage](../implementation/data-logger.md).
 
 ## Remaining checks
 
-- Exact minimum-window layout and measured end-to-end update/command latency.
 - A timed task by someone unfamiliar with the HMI. Ivan's rehearsal is a familiar-user check.
 - The team rehearsal on the single published demo build and its database walkthrough.
 - The Test Plan Sampler and professor demonstration, which are tracked separately.
