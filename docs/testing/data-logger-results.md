@@ -21,7 +21,7 @@ dotnet test FiveStack.slnx -c Release --no-build --settings docs/testing/single-
 
 ## Timing observations
 
-Parallel full-suite runs on the busy test machine hit the existing MessageBus 100 ms cycle limit and one five-second shutdown wait. Logger tests passed. SQLite-lock and slow-writer test classes use `DoNotParallelize`.
+Parallel full-suite runs exceeded the MessageBus 100 ms cycle limit and one five-second shutdown wait. Logger tests passed. SQLite-lock and slow-writer test classes use `DoNotParallelize`.
 
 A later parallel run recorded a 117 ms maximum-cycle outlier. The complete suite was then run with one worker, producing the 349-pass result above. Timing thresholds and production bus code were unchanged.
 

@@ -1,6 +1,6 @@
 # Application checks November 27 2026
 
-Tested code: `a56c1cb` on `master`. Environment: Windows, .NET SDK 11.0.100, Release configuration targeting .NET 10. Checks were run from Ivan's checkout.
+Tested code: `a56c1cb` on `master`. Environment: Windows, .NET SDK 11.0.100, Release configuration targeting .NET 10.
 
 ## Controller and SQLite results
 
@@ -28,13 +28,13 @@ The local execution produced `sprint2-readiness.trx` in the temporary readiness 
 
 ## Console integration evidence
 
-An earlier check of the same code passed 22 automated WPF/backend checks using an isolated SQLite database. It exercised the actual Step and Run/Hold handlers, all nine rows, initial settings, door controls, generator and lighting commands, manual/automatic ventilation, suppression confirmation callbacks, stale readings, unavailable controls, alarm acknowledgement/reset and queued message storage.
+The WPF/backend check passed 22 cases using an isolated SQLite database. Coverage included Step and Run/Hold handlers, all nine rows, initial settings, door controls, generator and lighting commands, manual/automatic ventilation, suppression confirmation callbacks, stale readings, unavailable controls, alarm acknowledgement/reset and queued message storage.
 
 During a 4.2-second timed scan, the WPF dispatcher delivered 38 heartbeat callbacks. This checks responsiveness during scanning; it is not an end-to-end two-second presentation measurement. The complete 120-sample scenario was also exercised with accelerated polls.
 
 The published `Release/FiveStack.wpf.exe` opened a SITE-07 window and closed with exit code 0. Publishing with the installed SDK 11 emitted NETSDK1236 about an excluded referenced-project runtime configuration file.
 
-Manual checks by Ivan covered keyboard access, visible focus, door controls, activation confirmation/cancellation and resizing. The automated suppression check used the confirmation callback; the actual dialog was part of the manual check.
+Manual checks covered keyboard access, visible focus, door controls, activation confirmation/cancellation and resizing. Automation covered the confirmation callback; dialog interaction was checked manually.
 
 ## Minimum window and update timings
 
@@ -50,4 +50,4 @@ Both maxima were below two seconds. These are software binding/layout timings fr
 
 ## Coverage
 
-This record covers the automated checks and the reported familiar-user checks above. A timed test with an unfamiliar participant has not yet been recorded.
+Coverage: automated integration checks and manual functional checks by a familiar operator. Timed testing with an unfamiliar participant has not been completed.

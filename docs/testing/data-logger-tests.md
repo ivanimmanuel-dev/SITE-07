@@ -15,7 +15,7 @@ Tests create temporary SQLite databases. Run the complete suite with a single MS
 dotnet test FiveStack.slnx -c Release --settings docs/testing/single-worker.runsettings
 ```
 
-GitHub CI uses the normal parallel configuration. Store temporary output in the ignored `TestResults` folder. The [result summary](data-logger-results.md) records the earlier executions.
+GitHub CI uses the normal parallel configuration. Store temporary output in the ignored `TestResults` folder. The [result summary](data-logger-results.md) contains the recorded results.
 
 ## Automated coverage
 

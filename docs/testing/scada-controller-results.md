@@ -26,9 +26,9 @@ The suite includes the existing team tests and 52 added cases for:
 - CSV integration and recovery.
 - Failure handling requested during PR review.
 
-## Review follow-up
+## Subscriber failure cases
 
-Four added tests passed:
+Four subscriber-failure tests passed:
 - Generator telemetry is published when a result subscriber throws.
 - Lighting telemetry is published when a result subscriber throws.
 - PollOnce continues polling other devices when one device fails.
