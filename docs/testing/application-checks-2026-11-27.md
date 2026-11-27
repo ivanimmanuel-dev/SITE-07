@@ -34,11 +34,11 @@ During a 4.2-second timed scan, the WPF dispatcher delivered 38 heartbeat callba
 
 The published `Release/FiveStack.wpf.exe` opened a SITE-07 window and closed with exit code 0. Publishing with the installed SDK 11 emitted NETSDK1236 about an excluded referenced-project runtime configuration file.
 
-Ivan reported that keyboard access, focus, door controls, activation confirmation/cancellation and resizing worked in his manual check. The automated suppression check used the confirmation callback; the actual dialog was part of the manual check.
+Manual checks by Ivan covered keyboard access, visible focus, door controls, activation confirmation/cancellation and resizing. The automated suppression check used the confirmation callback; the actual dialog was part of the manual check.
 
 ## Minimum window and update timings
 
-The WPF window was loaded off-screen at 1280 by 720 with its real bindings and layout. Its content was rendered for inspection. All nine device names fit their allocated width, including Backup Generator; the earlier apparent clipping was not reproduced.
+The WPF window was loaded off-screen at 1280 by 720 with its real bindings and layout. Its content was rendered for inspection. All nine device names fit their allocated width.
 
 | Measurement | Samples | Maximum |
 |---|---|---|
@@ -47,9 +47,6 @@ The WPF window was loaded off-screen at 1280 by 720 with its real bindings and l
 
 Both maxima were below two seconds. These are software binding/layout timings from the test window, not physical display measurements. All sample values and command outcomes matched the received telemetry/results.
 
-## Review and documentation
-
-[PR 41](https://github.com/ivanimmanuel-dev/CSCN72030-Sec2-Group7/pull/41) was approved by Navkiratkaur19 and merged. The review recorded a successful build, 351 passing tests, clean WPF startup/shutdown and the retained-alarm flow. The controller interface, module setup and console behavior are documented in [controller design](../design/scada-controller.md), [console design](../design/main-dashboard.md) and [logger usage](../implementation/data-logger.md).
 
 ## Coverage
 

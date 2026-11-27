@@ -37,6 +37,8 @@ The application schedules polls once per second. SimulationDataReader keeps inde
 | AQ-09 | Valid reading after a fault | Fresh telemetry and reevaluated local alarm |
 | AQ-10 | 900 ppm followed by 1100 | Normal then Alarm; Automatic ventilation can use the new reading |
 
-Run `AirQualitySensorTests` for component checks and `AirQualityVentilationTests` for the CSV-to-ventilation flow. See the [implementation notes](../implementation/air-quality-sensor.md) for commands and recorded evidence.
+Run `AirQualitySensorTests` for component checks and `AirQualityVentilationTests` for the CSV-to-ventilation flow.
+
+Recorded validation: November 8, 2026, .NET SDK 10.0.403; 224 suite cases passed with none failed or skipped. The [full-suite TRX](../testing/release-suite-2026-11-08.trx) includes these component tests.
 
 SRS references: REQ-FUN-002–004, 009, 016, 024; REQ-INT-001, 002, 006.

@@ -1,10 +1,18 @@
 # DataLogger
 
-DataLogger records every received telemetry, command, result and alarm event in SQLite. It subscribes to the shared MessageBus before polling starts, snapshots each message on receipt and queues it for one background writer.
+Create DataLogger with the application's shared bus and a message store before devices begin publishing:
 
-## Storage
+```csharp
+var logger = new DataLogger(bus, new SqliteMessageStore());
+if (!await logger.FlushAsync())
+    throw new IOException(logger.Error);
 
-`SqliteMessageStore` creates the database directory and Messages table when needed. The default database is `%LOCALAPPDATA%/FiveStack/SITE-07/activity.db`; tests can supply an isolated path.
+var controller = new SCADAController(bus, devices, logger);
+```
+
+`SqliteMessageStore` defaults to `%LOCALAPPDATA%/FiveStack/SITE-07/activity.db`. Pass an explicit path to its constructor for an isolated test database.
+
+## Message records
 
 | Column | Stored value |
 |---|---|
@@ -15,32 +23,47 @@ DataLogger records every received telemetry, command, result and alarm event in 
 | MessageType | Telemetry, Command, Result or AlarmEvent |
 | PayloadJson | Complete concrete message serialized as JSON |
 
-SQL values use named parameters. An existing MessageId keeps its original row, so retrying a write does not duplicate or overwrite it. Records remain available after the application restarts.
+## Writes and status
 
-## Reception and writes
+The bus handlers capture metadata and complete concrete-type JSON, then queue the snapshots. One background worker owns SQLite access. Named SQL parameters store message contents literally, and the MessageId primary key prevents duplicate rows.
 
-`DataLoggerReceiver` subscribes to all four concrete message types and captures an immutable `ReceivedMessage`. Mutable command payloads are serialized at receipt. The queue removes a message only after the store writes it successfully.
+`CanOperate` is true after initialization and successful writes. `StatusChanged` reports readiness, the error, pending count and closure from the worker thread. A WPF listener dispatches presentation updates to its UI thread. A callback failure is available in `LastNotificationError`; it does not stop storage.
 
-`DataLogger` owns the worker and calls the store through `IMessageStore`. SQLite work runs on that worker, outside the WPF UI thread and the bus delivery handler.
+Microsoft.Data.Sqlite executes its asynchronous ADO methods synchronously. The dedicated worker keeps database I/O off the publishing and UI threads. See Microsoft's [asynchronous limitations](https://learn.microsoft.com/dotnet/standard/data/sqlite/async) and [SQL parameters](https://learn.microsoft.com/dotnet/standard/data/sqlite/parameters).
 
-## Failure and recovery
+DataLoggerReceiver captures messages at receipt and provides a synchronized queue. `GetPendingMessages()` returns a snapshot of that queue. Disposing the receiver unsubscribes; DataLogger removes an item only after its write succeeds.
 
-A failed initialization or write sets `Error` and makes `CanOperate` false. The failed message and later messages stay queued. SCADAController uses `ILoggingGuard` to stop new polls and reject new device actions; a cycle already in progress can finish.
+## Recover after a failure
 
-After storage is restored, `RetryAsync()` initializes the store and attempts the queued writes. Operation resumes after all pending messages have been saved. `FlushAsync()` waits for queued writes but does not retry an existing fault.
+A failed initialization or write leaves the failed message and subsequent messages queued. Pass the logger to SCADAController as its `ILoggingGuard` so new polls stop and new commands return a rejection without reaching a device.
 
-`StatusChanged` reports readiness, error, pending count and closure directly to the application. It runs on the worker thread, so the WPF listener dispatches to its UI thread. Status is not published onto the logged bus, avoiding a logging loop.
+Restore storage, then call `await logger.RetryAsync()`. The application can resume once the queue has drained. `FlushAsync()` waits for queued writes but does not retry an existing fault.
 
-## Shutdown
+Pending messages live in memory until saved. Force-closing the process or losing power can discard them.
 
-Stop the poll and command producers before calling `TryCloseAsync()`. A successful close saves the queue and releases reception. A false result leaves reception and retry available; the window stays open so the operator can restore storage and retry.
+## Close without losing queued messages
 
-`DisposeAsync()` refuses to discard unsaved messages. The queue is held in memory, so force-closing the process loses messages that have not reached SQLite.
+Stop message producers and wait for the current poll before calling `await logger.TryCloseAsync()`.
 
-## Validation
+- A true result means writes finished and reception closed.
+- A false result leaves the logger available for storage repair and retry.
 
-The [logger test plan](../testing/data-logger-tests.md) covers the known 16-message batch, persistence, duplicate handling, SQL parameters, actual write-lock failures, blocked close, retry and concurrent producers. Recorded executions are in [logger results](../testing/data-logger-results.md).
+`DisposeAsync()` also rejects disposal while unsaved messages remain. After a successful close, release the controller, devices, AlarmManager, input reader and bus.
 
-For integration code, see [DataLogger usage](../implementation/data-logger.md) and [message reception](../implementation/data-logger-receiver.md).
+## Application integration
+
+Both entry points enable logging. `PrototypeHost` creates the terminal backend; menu option 16 displays status and option 15 retries storage. Exit waits for pending writes.
+
+The WPF entry point constructs the logger before the devices and passes it to SCADAController. A logging fault holds scanning, shows its cause and offers Retry logging. Closing waits for reader work and queued writes; a failed close leaves the window open for retry.
+
+## Tests
+
+```powershell
+dotnet test FiveStack.slnx -c Release --filter "FullyQualifiedName~DataLogger|FullyQualifiedName~LoggerIntegrationTests"
+```
+
+Tests cover the receiver snapshots, temporary SQLite files, persistence after reopening, duplicates, SQL parameters, a real database lock, initialization failure, blocked close and recovery. The host integration checks all nine device sources and all four message types.
+
+See the [test plan](../testing/data-logger-tests.md) and [recorded results](../testing/data-logger-results.md).
 
 SRS references: REQ-FUN-019–023; REQ-INT-005; REQ-NFR-006, 009.

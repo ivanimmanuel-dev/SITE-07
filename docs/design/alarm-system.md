@@ -71,3 +71,15 @@ AlarmManager publishes Raised, ConditionCleared, Acknowledged and Reset events. 
 | Recover with valid Online signal health | Readings resume and local alarm is reevaluated; retained faults follow normal acknowledgement/reset rules |
 
 SRS references: REQ-FUN-014 through 018, 024 and REQ-INT-001 through 004, 006.
+
+## Connecting the alarm services
+
+Construct AlarmManager before polling. Pass it to AlarmSystem with the shared reader and bus, and register AlarmSystem with the controller:
+
+```csharp
+using var manager = new AlarmManager(bus);
+using var alarms = new AlarmSystem(input, bus, manager);
+// Include alarms alongside the other eight devices when constructing the controller.
+```
+
+The application disposes devices before AlarmManager and the bus. `GetAlarms()` returns a snapshot. `AlarmActionResult.DeliveryErrors` separates event-delivery failures from an accepted state change, so AlarmSystem can still publish its result and telemetry.

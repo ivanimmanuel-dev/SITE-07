@@ -84,3 +84,54 @@ The implemented handler-failure behavior is covered by MessageBusTests.
 The shared-instance check also needs the SCADAController startup integration.
 
 SRS references: REQ-FUN-005, 019, 022 and 023, REQ-NFR-002 and 009, and REQ-INT-002 to 004.
+
+## Using the bus
+
+Create the devices with the same bus, then pass them to the controller:
+
+```csharp
+using var bus = new MessageBus();
+using var input = new SimulationDataReader();
+
+// Create the devices first, each with the same bus.
+using var fan = new VentilationUnit(input, bus);
+var temperature = new TemperatureSensor(input, bus);
+
+// The controller receives the bus and the devices it will poll.
+using var controller = new SCADAController(bus, [fan, temperature]);
+```
+
+Create a command with the target device ID and payload:
+
+```csharp
+var command = new ControlCommand
+{
+    Source = "SCADAController",
+    DeviceId = "VentilationUnit",
+    CommandId = Guid.NewGuid(),
+    Action = "SetSpeed",
+    Payload = 45
+};
+```
+
+Keep each subscription handle and dispose it when its owner closes:
+
+```csharp
+// Subscribe. Keep the handle, because disposing it unsubscribes.
+IDisposable subscription = bus.Subscribe<TelemetryRecord>(record =>
+{
+    Console.WriteLine($"{record.DeviceId}: {record.Value}");
+});
+
+bus.Publish(new TelemetryRecord
+{
+    Source = "TemperatureSensor",
+    DeviceId = "TemperatureSensor",
+    Value = 24,
+    Unit = "C",
+    OperatingStatus = OperatingStatus.Online,
+    LocalAlarmState = LocalAlarmState.Normal
+});
+
+subscription.Dispose();   // no later messages reach the handler
+```
