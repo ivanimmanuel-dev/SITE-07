@@ -56,4 +56,4 @@ Timing covers request handling, WPF bindings and layout completion. Both maxima 
 
 ## Coverage
 
-Automated integration and manual functional checks are recorded above. First-time operator usability testing remains pending.
+Automated integration and manual functional checks are recorded above. A first-time participant completed the three REQ-USE-007 tasks: identifying a device reading and alarm, operating a device and verifying its setting, and acknowledging/resetting a cleared alarm. The team confirmed that each task was completed without assistance within two minutes.
