@@ -62,3 +62,26 @@ Feedback: what was easy **[ ]**; what was confusing **[ ]**; clarity of feedback
 ## Rehearsal signoff
 
 Agreed T67 plan checked: **[ ]**. T73 build confirmed: **[ ]**. Both scenarios rehearsed on that build: **[ ]**. Fixture paths and setup recorded: **[ ]**. Blank observation sheets ready: **[ ]**. Actual visitor results remain blank until the session.
+
+## UX testing summary report
+
+Hosting team: SITE-07 FiveStack. Members: Roy Anadebe, Navkirat Kaur, Ivan Immanuel Shaji, Leslie Dountio Lontsi and Mauricio Ardon Hernandez. Record actual members present separately: **[ ]**.
+
+Date and time the test was held: **[ ]**.
+
+| Visiting tester name | Their project team | Time they started testing |
+|---|---|---|
+| | | |
+| | | |
+
+Use the reciprocal participation table above to record each FiveStack member's other-team project and actual testing start time. The course caps an individual's UX score at 50% if they do not participate as another group's tester.
+
+Two sample instructions provided: **[Record the two scenarios actually read to visitors. The proposed Scenario A and B above can be copied here after confirming they were used.]**
+
+Most important observation a: **[Actual observed behavior and evidence.]**
+
+Most important observation b: **[Actual observed behavior and evidence.]**
+
+Changes we would implement with a fourth sprint: **[Link each proposed change to an actual observation or feedback item.]**
+
+The sample people and times in the instructor's template are examples, not evidence for this team. Do not copy them as participants or results.
