@@ -44,6 +44,8 @@ public abstract record Message
 public sealed record TelemetryRecord : Message
 {
     public override MessageType MessageType => MessageType.Telemetry;
+    // Per-device state order; TimestampUtc still identifies the input sample. Zero is unsequenced.
+    public long UpdateSequence { get; init; }
     public double? Value { get; init; }
     public required string Unit { get; init; }
     public required OperatingStatus OperatingStatus { get; init; }

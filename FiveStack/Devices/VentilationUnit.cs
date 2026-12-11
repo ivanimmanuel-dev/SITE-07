@@ -14,6 +14,7 @@ public sealed class VentilationUnit : IControllableDevice
     private readonly IInputSource _input;
     private readonly IMessageBus _bus;
     private readonly object _lock = new();
+    private long _updateSequence;
     private readonly IDisposable _commandSubscription;
     private readonly IDisposable _airQualitySubscription;
 
@@ -249,6 +250,7 @@ public sealed class VentilationUnit : IControllableDevice
 
     private TelemetryRecord BuildTelemetry(double? value, OperatingStatus status, DateTime timestampUtc) => new()
     {
+        UpdateSequence = ++_updateSequence,
         Source = Id,
         DeviceId = Id,
         TimestampUtc = timestampUtc,

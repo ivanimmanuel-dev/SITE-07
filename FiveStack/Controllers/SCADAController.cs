@@ -14,6 +14,7 @@ public sealed class SCADAController : IController, IDisposable
     private readonly object _lock = new();
 
     private readonly Dictionary<string, TelemetryRecord> _latestTelemetry = new();
+    private readonly Dictionary<string, long> _updateSequences = new();
     private bool _disposed;
 
     // These callbacks run on the publishing thread.
@@ -201,6 +202,13 @@ public sealed class SCADAController : IController, IDisposable
 
         lock (_lock)
         {
+            if (record.UpdateSequence > 0)
+            {
+                if (_updateSequences.TryGetValue(record.DeviceId, out var previous)
+                    && record.UpdateSequence <= previous)
+                    return;
+                _updateSequences[record.DeviceId] = record.UpdateSequence;
+            }
             _latestTelemetry[record.DeviceId] = record;
         }
 

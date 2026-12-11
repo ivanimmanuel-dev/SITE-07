@@ -24,14 +24,15 @@ internal static class Program
     private static int Main(string[] args)
     {
         string mode = args.FirstOrDefault() ?? "functional";
-        if (mode is not ("functional" or "presentation"))
+        if (mode is not ("functional" or "presentation" or "recovery"))
         {
-            Console.Error.WriteLine("Use functional or presentation.");
+            Console.Error.WriteLine("Use functional, presentation or recovery.");
             return 2;
         }
 
         var output = Path.GetFullPath(Path.Combine("TestResults", "wpf-checks", mode, Guid.NewGuid().ToString("N")));
         Directory.CreateDirectory(output);
+        if (mode == "recovery") return RecoveryChecks.Run(output);
         var app = new App();
         app.InitializeComponent();
         app.ShutdownMode = ShutdownMode.OnExplicitShutdown;

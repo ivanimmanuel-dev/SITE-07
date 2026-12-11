@@ -16,13 +16,13 @@ Every message carries the common fields from REQ-INT-002.
 | DeviceId | Device it concerns, or null for application-wide messages |
 | MessageType | Telemetry, Command, Result or AlarmEvent |
 
-Telemetry published after a control action keeps the time of the reading it repeats. A new MessageId identifies that publication.
+Telemetry published after a control action keeps the time of the reading it repeats. A new MessageId identifies that publication. Controllable devices also increment UpdateSequence under their state lock. The controller, alarm manager and device rows ignore older sequenced updates, so a delayed poll cannot replace a newer command state. Zero permits unsequenced input from existing message producers.
 
 The four types add their own fields.
 
 | Type | Extra fields |
 |---|---|
-| TelemetryRecord | Value (nullable), Unit, OperatingStatus, LocalAlarmState, ControlState, optional fault Reason |
+| TelemetryRecord | UpdateSequence, Value (nullable), Unit, OperatingStatus, LocalAlarmState, ControlState, optional fault Reason |
 | ControlCommand | CommandId, Action, Payload |
 | CommandResult | CommandId, Action, Accepted, Reason, ControlState |
 | AlarmEvent | SourceDeviceId, ConditionId, ConditionActive, Acknowledged, Lifecycle |
