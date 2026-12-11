@@ -134,6 +134,7 @@ public sealed class DeviceRow : Observable
     private LocalAlarmState _localAlarm = LocalAlarmState.Unknown;
     private double _value = double.NaN;
     private DateTime? _lastValid;
+    private long _updateSequence;
 
     private string _valueText = "";
     private string _unitText = "";
@@ -209,6 +210,13 @@ public sealed class DeviceRow : Observable
 
     public void Apply(TelemetryRecord t)
     {
+        // Dispatcher callbacks can arrive after a newer state has already been rendered.
+        if (t.UpdateSequence > 0)
+        {
+            if (t.UpdateSequence <= _updateSequence)
+                return;
+            _updateSequence = t.UpdateSequence;
+        }
         Status = t.OperatingStatus.ToString();
         OnPropertyChanged(nameof(HealthText));
         OnPropertyChanged(nameof(HealthIcon));

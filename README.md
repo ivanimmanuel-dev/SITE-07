@@ -75,7 +75,9 @@ Devices read looped CSV inputs from `FiveStack/SimulationData` for repeatable fa
 dotnet test FiveStack.slnx -c Release
 ```
 
-Tests cover the devices, input validation, message delivery, command routing, ventilation modes, retained alarms and SQLite recovery. GitHub Actions builds and tests pull requests and updates to `master`.
+Tests cover the devices, input validation, message delivery, command routing, ventilation modes, retained alarms and SQLite recovery.
+
+GitHub Actions builds and tests pull requests and updates to `master`.
 
 The terminal prototype is available for backend checks:
 

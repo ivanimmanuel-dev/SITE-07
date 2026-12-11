@@ -14,6 +14,7 @@ public sealed class AlarmSystem : IControllableDevice
     private readonly IAlarmActions _actions;
     private readonly IDisposable _commandSubscription;
     private readonly object _lock = new();
+    private long _updateSequence;
     private InputSample? _latestSample;
     private LocalAlarmState _alarm = LocalAlarmState.Unknown;
     private double? _lastValidValue;
@@ -97,6 +98,7 @@ public sealed class AlarmSystem : IControllableDevice
 
     private TelemetryRecord BuildTelemetry() => new()
     {
+        UpdateSequence = ++_updateSequence,
         Source = Id, DeviceId = Id, TimestampUtc = _latestSample!.TimestampUtc,
         Value = _latestSample.Value, Unit = Unit, OperatingStatus = _latestSample.OperatingStatus,
         Reason = _latestSample.Error,

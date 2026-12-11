@@ -18,6 +18,7 @@ public sealed class AlarmManager : IAlarmActions, IDisposable
     private readonly object _lock = new();
     private readonly Dictionary<(string Device, string Condition), RetainedAlarm> _alarms = new();
     private readonly Dictionary<string, bool> _available = Units.Keys.ToDictionary(id => id, _ => false);
+    private readonly Dictionary<string, long> _updateSequences = new();
     private bool _disposed;
 
     public AlarmManager(IMessageBus bus)
@@ -57,6 +58,13 @@ public sealed class AlarmManager : IAlarmActions, IDisposable
         lock (_lock)
         {
             if (_disposed) return;
+            if (sample.UpdateSequence > 0)
+            {
+                if (_updateSequences.TryGetValue(sample.DeviceId, out var previous)
+                    && sample.UpdateSequence <= previous)
+                    return;
+                _updateSequences[sample.DeviceId] = sample.UpdateSequence;
+            }
             _available[sample.DeviceId] = valid;
             if (!valid)
             {

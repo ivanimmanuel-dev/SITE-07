@@ -13,6 +13,7 @@ public sealed class EmergencyLighting : IControllableDevice
     private readonly IMessageBus _bus;
     private readonly IDisposable _commandSubscription;
     private readonly object _lock = new();
+    private long _updateSequence;
 
     private string _controlState = "Off";
     private LocalAlarmState _alarm = LocalAlarmState.Unknown;
@@ -185,6 +186,7 @@ public sealed class EmergencyLighting : IControllableDevice
 
     private TelemetryRecord BuildTelemetry(InputSample sample) => new()
     {
+        UpdateSequence = ++_updateSequence,
         Source = Id,
         DeviceId = Id,
         TimestampUtc = sample.TimestampUtc,

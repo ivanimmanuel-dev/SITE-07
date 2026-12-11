@@ -271,6 +271,8 @@ namespace FiveStack.wpf
                         _clockTimer.Start();
                         if (wasScanning && !_loggingFailed)
                             _scanTimer.Start();
+                        // Status callbacks received during closing were skipped. Restore recovery controls.
+                        OnLoggingStatus(_logger.Status);
                         DialogWindow.UnsavedMessages(this, _logger.PendingCount);
                         return;
                     }
