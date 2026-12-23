@@ -92,3 +92,7 @@ See [terminal checks](docs/testing/terminal-checks.md) for its menu and expected
 The operator console is in `FiveStack.wpf`, the SCADA modules are in `FiveStack`, and automated tests are in `FiveStack.Tests`.
 
 See the [module guides](docs/design/) for interfaces and behavior, and [test records](docs/testing/) for verification.
+
+## Contributors
+
+SITE-07 was developed by [Ivan Immanuel Shaji](https://github.com/ivanimmanuel-dev), [Navkirat Kaur](https://github.com/Navkiratkaur19), [Leslie Dountio Lontsi](https://github.com/SashaLontsi), [Roy Anadebe](https://github.com/roy4506), and [Mauricio Ardon Hernandez](https://github.com/Mardonhdz).
